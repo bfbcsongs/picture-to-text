@@ -40,15 +40,17 @@
   .mark-start { background: #1f6feb; }
   .mark-end { background: #da3633; }
 
-  /* Start / End / Auto-Subdivide Controls */
+  /* Exact BPM + Start/End Controls */
   .sub-card { background: #1c2128; border: 1px solid #2d333b; border-radius: 8px; padding: 9px; margin-bottom: 10px; }
   .range-row { display: flex; justify-content: space-between; font-size: 11px; color: #8b949e; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
   .range-row b { color: #e6edf3; }
-  .sub-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; align-items: end; }
-  .field-box { display: flex; flex-direction: column; gap: 3px; }
-  .field-box label { font-size: 10px; color: #8b949e; font-weight: 700; }
-  .field-box input { background: #0d1117; border: 1px solid #363e4d; color: #fff; border-radius: 5px; padding: 6px; font-size: 12px; font-weight: 700; width: 100%; text-align: center; }
-  .split-btn { background: #00d2d3; color: #0d1117; border: none; padding: 7px 10px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; height: 30px; }
+  .bpm-row { display: grid; grid-template-columns: auto 1fr auto auto; gap: 6px; align-items: center; }
+  .bpm-step { background: #262c36; color: #e6edf3; border: 1px solid #363e4d; border-radius: 6px; height: 32px; padding: 0 10px; font-size: 13px; font-weight: 800; cursor: pointer; }
+  .bpm-step:active { background: #363e4d; }
+  .bpm-input-wrap { display: flex; align-items: center; background: #0d1117; border: 1px solid #363e4d; border-radius: 6px; height: 32px; padding: 0 8px; }
+  .bpm-input-wrap span { font-size: 10px; color: #8b949e; font-weight: 700; margin-right: 6px; }
+  .bpm-input-wrap input { background: transparent; border: none; color: #ff4757; font-size: 14px; font-weight: 800; width: 100%; text-align: center; outline: none; }
+  .split-btn { background: #00d2d3; color: #0d1117; border: none; padding: 0 12px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; height: 32px; }
 
   /* 4-Bar Grid */
   .grid-label { font-size: 11px; color: #8b949e; margin-bottom: 6px; display: flex; justify-content: space-between; }
@@ -104,20 +106,18 @@
 
   <div class="sub-card">
     <div class="range-row">
-      <span>Start: <b id="startLabel">0:00.0</b></span>
+      <span>Start (Beat 1): <b id="startLabel">0:00.0</b></span>
       <span>End: <b id="endLabel">0:00.0</b></span>
-      <span>BPM: <b id="calcBpm">--</b></span>
+      <span>4/4 Blocks: <b id="blockCountLabel">0</b></span>
     </div>
-    <div class="sub-row">
-      <div class="field-box">
-        <label>4-BAR BLOCKS</label>
-        <input type="number" id="blockCountInput" min="1" max="200" value="8" onchange="autoSubdivide()">
+    <div class="bpm-row">
+      <button class="bpm-step" onclick="stepBpm(-1)">-</button>
+      <div class="bpm-input-wrap">
+        <span>BPM (4/4)</span>
+        <input type="number" id="bpmInput" min="20" max="300" step="0.1" value="120" onchange="applyBpmFromInput()">
       </div>
-      <div class="field-box">
-        <label>OR BPM (4/4)</label>
-        <input type="number" id="bpmInput" min="30" max="260" placeholder="Auto" onchange="splitByBpm()">
-      </div>
-      <button class="split-btn" onclick="autoSubdivide()">SPLIT</button>
+      <button class="bpm-step" onclick="stepBpm(1)">+</button>
+      <button class="split-btn" onclick="buildFourBarBlocks()">SPLIT</button>
     </div>
   </div>
 
@@ -126,7 +126,7 @@
     <span id="currentBarText">Bar --</span>
   </div>
   <div class="bars-grid" id="barsGrid">
-    <div class="status" style="grid-column: 1 / -1;">Load an MP3, drag timeline to set Start & End, then split into 4-bar blocks.</div>
+    <div class="status" style="grid-column: 1 / -1;">Load an MP3, set Start (Beat 1) & End, set exact BPM, then split into 4-bar blocks.</div>
   </div>
 
   <div class="credit">created by paulm</div>
@@ -143,11 +143,10 @@
   let currentFileKey = '';
   let startPoint = 0;
   let endPoint = 0;
-  let blockCount = 8;
-  let effectiveBpm = 120;
+  let exactBpm = 120;
   let barBlocks = [];
   let wavePeaks = [];
-  let zoomLevel = 1.0; // pixels per second base multiplier
+  let zoomLevel = 1.0;
   let animFrameId = null;
 
   let isDraggingTrack = false;
@@ -160,6 +159,7 @@
   const waveWrap = document.getElementById('waveWrap');
   const waveCanvas = document.getElementById('waveCanvas');
   const waveCtx = waveCanvas.getContext('2d');
+  const bpmInput = document.getElementById('bpmInput');
 
   function ensureAudio() {
     if (!audioCtx) {
@@ -178,7 +178,7 @@
 
     stopPlayback();
     pauseOffset = 0;
-    currentFileKey = 'wave4bar_capcut_' + file.name + '_' + file.size;
+    currentFileKey = 'wave4bar_exactbpm_' + file.name + '_' + file.size;
     document.getElementById('songTitle').textContent = file.name.replace(/\.[^/.]+$/, "");
     barsGrid.innerHTML = '<div class="status" style="grid-column: 1 / -1;">Decoding audio & building waveform...</div>';
 
@@ -196,20 +196,19 @@
       const d = JSON.parse(saved);
       startPoint = Math.min(d.startPoint || 0, audioBuffer.duration);
       endPoint = Math.min(d.endPoint || audioBuffer.duration, audioBuffer.duration);
-      blockCount = Math.max(1, d.blockCount || 8);
-      zoomLevel = Math.max(0.25, Math.min(12, d.zoomLevel || 1.0));
+      exactBpm = Math.max(20, Math.min(300, parseFloat(d.exactBpm) || 120));
+      zoomLevel = Math.max(0.25, Math.min(12, parseFloat(d.zoomLevel) || 1.0));
     } else {
       startPoint = 0;
       endPoint = audioBuffer.duration;
-      blockCount = 8;
+      exactBpm = 120;
       zoomLevel = 1.0;
     }
 
-    document.getElementById('blockCountInput').value = blockCount;
-    document.getElementById('bpmInput').value = '';
+    bpmInput.value = exactBpm;
     document.getElementById('zoomVal').textContent = zoomLevel.toFixed(1) + 'x';
     updateRangeLabels();
-    autoSubdivide();
+    buildFourBarBlocks();
     updateTimeReadout(0);
     drawTimeline(0);
   });
@@ -242,7 +241,6 @@
 
   function getPixelsPerSecond(viewWidth) {
     if (!audioBuffer || audioBuffer.duration <= 0) return 20;
-    // At 1.0x zoom, ~45 seconds fit across viewWidth; higher zoom = zoomed-in waveform, lower = compressed
     const basePps = Math.max(8, viewWidth / 45);
     return basePps * zoomLevel;
   }
@@ -285,7 +283,6 @@
 
     const timeToX = (t) => centerX + (t - playheadSec) * pps;
 
-    // Top ruler background & ticks (CapCut style)
     waveCtx.fillStyle = '#141920';
     waveCtx.fillRect(0, 0, w, rulerHeight);
 
@@ -316,17 +313,14 @@
       waveCtx.fillText(label, x, 10);
     }
 
-    // Track lane background
     waveCtx.fillStyle = '#0d1117';
     waveCtx.fillRect(0, trackTop, w, trackHeight);
 
-    // Shaded active Start-End region
     const startX = timeToX(startPoint);
     const endX = timeToX(endPoint);
     waveCtx.fillStyle = 'rgba(0, 210, 211, 0.10)';
     waveCtx.fillRect(startX, trackTop, Math.max(0, endX - startX), trackHeight);
 
-    // Draw waveform bars only inside visible screen range
     const visibleStartSec = Math.max(0, playheadSec - (centerX / pps) - 1);
     const visibleEndSec = Math.min(dur, playheadSec + ((w - centerX) / pps) + 1);
     const startIdx = Math.max(0, Math.floor((visibleStartSec / dur) * wavePeaks.length));
@@ -391,7 +385,6 @@
     const rect = waveWrap.getBoundingClientRect();
     const pps = getPixelsPerSecond(rect.width);
     const deltaX = e.clientX - dragStartX;
-    // Dragging right moves playhead backward (CapCut style)
     const nextSec = Math.max(0, Math.min(audioBuffer.duration, dragStartTime - (deltaX / pps)));
     pauseOffset = nextSec;
     updateTimeReadout(nextSec);
@@ -410,20 +403,20 @@
   function setStartPoint() {
     if (!audioBuffer) return;
     const t = getCurrentTime();
-    startPoint = Math.min(t, Math.max(0, endPoint - 0.5));
+    startPoint = Math.min(t, Math.max(0, endPoint - 0.1));
     saveState();
     updateRangeLabels();
-    autoSubdivide();
+    buildFourBarBlocks();
     drawTimeline(t);
   }
 
   function setEndPoint() {
     if (!audioBuffer) return;
     const t = getCurrentTime();
-    endPoint = Math.max(t, Math.min(audioBuffer.duration, startPoint + 0.5));
+    endPoint = Math.max(t, Math.min(audioBuffer.duration, startPoint + 0.1));
     saveState();
     updateRangeLabels();
-    autoSubdivide();
+    buildFourBarBlocks();
     drawTimeline(t);
   }
 
@@ -432,48 +425,46 @@
     document.getElementById('endLabel').textContent = formatTimePrecise(endPoint);
   }
 
-  function splitByBpm() {
-    if (!audioBuffer) return;
-    const bpmVal = parseFloat(document.getElementById('bpmInput').value);
-    if (!bpmVal || bpmVal < 30 || bpmVal > 260) return;
-
-    const span = Math.max(0.5, endPoint - startPoint);
-    const fourBarSec = (60 / bpmVal) * 16;
-    const blocks = Math.max(1, Math.round(span / fourBarSec));
-    blockCount = blocks;
-    document.getElementById('blockCountInput').value = blockCount;
-    autoSubdivide();
+  function stepBpm(delta) {
+    exactBpm = Math.max(20, Math.min(300, parseFloat((exactBpm + delta).toFixed(1))));
+    bpmInput.value = exactBpm;
+    buildFourBarBlocks();
   }
 
-  function autoSubdivide() {
+  function applyBpmFromInput() {
+    const val = parseFloat(bpmInput.value);
+    if (!isNaN(val) && val >= 20 && val <= 300) {
+      exactBpm = parseFloat(val.toFixed(1));
+    } else {
+      bpmInput.value = exactBpm;
+    }
+    buildFourBarBlocks();
+  }
+
+  function buildFourBarBlocks() {
     if (!audioBuffer) return;
-    const count = Math.max(1, Math.min(200, parseInt(document.getElementById('blockCountInput').value, 10) || 1));
-    blockCount = count;
+    const beatDur = 60 / exactBpm;          // exact seconds per beat
+    const fourBarDur = beatDur * 16;       // 4 bars * 4 beats (4/4 time) = 16 beats
+    const limitTime = Math.min(endPoint, audioBuffer.duration);
 
-    const span = Math.max(0.4, endPoint - startPoint);
-    const blockDur = span / blockCount;
-    const beatDur = blockDur / 16;
-    effectiveBpm = Math.round(60 / beatDur);
-
-    document.getElementById('calcBpm').textContent = effectiveBpm;
     barBlocks = [];
+    let t = startPoint;
+    let barNum = 1;
 
-    for (let i = 0; i < blockCount; i++) {
-      const sTime = startPoint + (i * blockDur);
-      const eTime = (i === blockCount - 1) ? endPoint : startPoint + ((i + 1) * blockDur);
-      const startBar = (i * 4) + 1;
-      const endBar = (i + 1) * 4;
-
+    while (t < limitTime - 0.0001) {
+      const nextT = Math.min(t + fourBarDur, limitTime);
       barBlocks.push({
-        index: i,
-        startBar,
-        endBar,
-        startTime: sTime,
-        endTime: eTime,
-        beatDur
+        index: barBlocks.length,
+        startBar: barNum,
+        endBar: barNum + 3,
+        startTime: t,
+        endTime: nextT
       });
+      t += fourBarDur;
+      barNum += 4;
     }
 
+    document.getElementById('blockCountLabel').textContent = barBlocks.length;
     saveState();
     renderBlocks();
     drawTimeline(getCurrentTime());
@@ -481,6 +472,11 @@
 
   function renderBlocks() {
     barsGrid.innerHTML = '';
+    if (!barBlocks.length) {
+      barsGrid.innerHTML = '<div class="status" style="grid-column: 1 / -1;">Adjust Start/End or BPM to generate 4-bar blocks.</div>';
+      return;
+    }
+
     barBlocks.forEach((blk) => {
       const div = document.createElement('div');
       div.className = 'bar-card';
@@ -563,16 +559,15 @@
     updateTimeReadout(now);
     drawTimeline(now);
 
-    if (barBlocks.length > 0 && now >= startPoint && now <= endPoint) {
-      const span = Math.max(0.4, endPoint - startPoint);
-      const blockDur = span / barBlocks.length;
-      const beatDur = blockDur / 16;
-      const elapsed = now - startPoint;
+    const beatDur = 60 / exactBpm;
+    const fourBarDur = beatDur * 16;
+    const elapsed = now - startPoint;
 
+    if (elapsed >= 0 && now <= endPoint) {
       const totalBeats = Math.floor(elapsed / beatDur);
       const beatInBar = ((totalBeats % 4) + 4) % 4;
       const barNum = Math.floor(totalBeats / 4) + 1;
-      const blkIdx = Math.min(barBlocks.length - 1, Math.floor(elapsed / blockDur));
+      const blkIdx = Math.floor(elapsed / fourBarDur);
 
       highlightBeat(beatInBar);
       document.getElementById('currentBarText').textContent = 'Bar ' + barNum;
@@ -637,7 +632,7 @@
     localStorage.setItem(currentFileKey, JSON.stringify({
       startPoint,
       endPoint,
-      blockCount,
+      exactBpm,
       zoomLevel
     }));
   }
