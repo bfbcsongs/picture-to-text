@@ -128,9 +128,9 @@
 
     stopAudio();
     pauseOffset = 0;
-    currentFileKey = '4bar_' + file.name + '_' + file.size;
+    currentFileKey = '4bar_v2_' + file.name + '_' + file.size;
     document.getElementById('songTitle').textContent = file.name.replace(/\.[^/.]+$/, "");
-    barsGrid.innerHTML = '<div class="status" style="grid-column: 1 / -1;">Analyzing beats & detecting BPM...</div>';
+    barsGrid.innerHTML = '<div class="status" style="grid-column: 1 / -1;">Analyzing instrument transients & BPM...</div>';
 
     ensureAudioContext();
     if (audioCtx.state === 'suspended') await audioCtx.resume();
@@ -160,70 +160,88 @@
     const src = offlineCtx.createBufferSource();
     src.buffer = buffer;
 
-    const filter = offlineCtx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = 150;
+    // Band-ish focus via lowpass + highpass to isolate kick/snare/low-mid attack
+    const lowpass = offlineCtx.createBiquadFilter();
+    lowpass.type = 'lowpass';
+    lowpass.frequency.value = 250;
 
-    src.connect(filter);
-    filter.connect(offlineCtx.destination);
+    const highpass = offlineCtx.createBiquadFilter();
+    highpass.type = 'highpass';
+    highpass.frequency.value = 50;
+
+    src.connect(highpass);
+    highpass.connect(lowpass);
+    lowpass.connect(offlineCtx.destination);
     src.start(0);
 
     const filtered = await offlineCtx.startRendering();
-    const data = filtered.getChannelData(0);
+    const samples = filtered.getChannelData(0);
 
-    const step = Math.floor(sampleRate * 0.01);
-    const energies = [];
-    let maxEnergy = 0;
+    // 10ms hop energy & positive spectral/energy flux (onset detection)
+    const hopSec = 0.01;
+    const hopSamples = Math.floor(sampleRate * hopSec);
+    const numFrames = Math.floor(samples.length / hopSamples);
+    const flux = new Float32Array(numFrames);
 
-    for (let i = 0; i < data.length; i += step) {
+    let prevEnergy = 0;
+    for (let i = 0; i < numFrames; i++) {
       let sum = 0;
-      for (let j = 0; j < step && (i + j) < data.length; j++) {
-        sum += data[i + j] * data[i + j];
+      const start = i * hopSamples;
+      for (let j = 0; j < hopSamples; j++) {
+        const s = samples[start + j];
+        sum += s * s;
       }
-      const rms = Math.sqrt(sum / step);
-      energies.push({ time: i / sampleRate, energy: rms });
-      if (rms > maxEnergy) maxEnergy = rms;
+      const energy = Math.sqrt(sum / hopSamples);
+      const diff = energy - prevEnergy;
+      flux[i] = diff > 0 ? diff : 0;
+      prevEnergy = energy;
     }
 
-    const threshold = maxEnergy * 0.45;
-    const peaks = [];
-    for (let i = 1; i < energies.length - 1; i++) {
-      if (energies[i].energy > threshold &&
-          energies[i].energy > energies[i - 1].energy &&
-          energies[i].energy >= energies[i + 1].energy) {
-        if (peaks.length === 0 || (energies[i].time - peaks[peaks.length - 1]) > 0.25) {
-          peaks.push(energies[i].time);
-        }
-      }
-    }
-
-    const intervalCounts = {};
-    for (let i = 0; i < peaks.length; i++) {
-      for (let j = 1; j <= 8 && (i + j) < peaks.length; j++) {
-        let interval = peaks[i + j] - peaks[i];
-        while (interval < 0.34) interval *= 2;
-        while (interval > 0.86) interval /= 2;
-        const bpmCandidate = Math.round(60 / interval);
-        intervalCounts[bpmCandidate] = (intervalCounts[bpmCandidate] || 0) + 1;
-      }
-    }
-
+    // Autocorrelation over tempo range 55 - 185 BPM
+    const minBpm = 55;
+    const maxBpm = 185;
     let bestBpm = 120;
-    let maxVotes = 0;
-    for (const [bpm, votes] of Object.entries(intervalCounts)) {
-      if (votes > maxVotes) {
-        maxVotes = votes;
-        bestBpm = parseInt(bpm, 10);
+    let bestScore = -1;
+
+    for (let bpm = minBpm; bpm <= maxBpm; bpm++) {
+      const lagFrames = Math.round((60 / bpm) / hopSec);
+      if (lagFrames < 1 || lagFrames >= numFrames / 2) continue;
+
+      let corr = 0;
+      const limit = numFrames - lagFrames;
+      for (let i = 0; i < limit; i++) {
+        corr += flux[i] * flux[i + lagFrames];
+      }
+
+      // Slight perceptual weight around common 70-150 BPM range
+      const weight = (bpm >= 70 && bpm <= 150) ? 1.08 : 0.96;
+      const score = corr * weight;
+
+      if (score > bestScore) {
+        bestScore = score;
+        bestBpm = bpm;
       }
     }
 
+    // Find phase offset (0 to beatDur) with highest cumulative onset flux
     const beatDur = 60 / bestBpm;
-    let firstDownbeat = peaks.length > 0 ? peaks[0] : 0;
-    while (firstDownbeat >= beatDur) {
-      firstDownbeat -= beatDur;
+    const beatFrames = Math.max(1, Math.round(beatDur / hopSec));
+    let bestPhaseFrame = 0;
+    let maxPhaseSum = -1;
+
+    for (let phase = 0; phase < beatFrames; phase++) {
+      let sum = 0;
+      for (let idx = phase; idx < numFrames; idx += beatFrames) {
+        sum += flux[idx];
+      }
+      if (sum > maxPhaseSum) {
+        maxPhaseSum = sum;
+        bestPhaseFrame = phase;
+      }
     }
 
-    return { bpm: bestBpm, offset: parseFloat(firstDownbeat.toFixed(3)) };
+    const offsetSec = parseFloat((bestPhaseFrame * hopSec).toFixed(3));
+    return { bpm: bestBpm, offset: offsetSec };
   }
 
   function saveSongSettings() {
