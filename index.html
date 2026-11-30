@@ -13,13 +13,11 @@
   .upload-btn { background: #222730; color: #fff; border: 1px solid #363e4d; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
   input[type="file"] { display: none; }
 
-  /* Live 4-Beat Top Bar */
   .beat-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
   .beat-box { background: #1c2128; border: 1px solid #2d333b; border-radius: 8px; height: 46px; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; color: #57606a; transition: background 0.05s; }
   .beat-box.active { background: #00d2d3; color: #0d1117; border-color: #00f2f3; box-shadow: 0 0 10px rgba(0,210,211,0.4); }
   .beat-box.active.b1 { background: #ff4757; color: #fff; border-color: #ff6b81; box-shadow: 0 0 12px rgba(255,71,87,0.5); }
 
-  /* Info & Micro-Nudge Controls */
   .controls-card { background: #1c2128; border: 1px solid #2d333b; border-radius: 8px; padding: 10px; margin-bottom: 10px; }
   .info-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #8b949e; margin-bottom: 8px; }
   .info-val { color: #ff4757; font-weight: 800; font-size: 13px; }
@@ -28,13 +26,11 @@
   .nudge-btn { background: #262c36; color: #c9d1d9; border: 1px solid #363e4d; padding: 6px 2px; border-radius: 5px; font-size: 11px; font-weight: 600; cursor: pointer; }
   .nudge-btn:active { background: #363e4d; }
 
-  /* Play/Pause Bar */
   .transport { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
   .play-btn { flex: 1; background: #00d2d3; color: #0d1117; border: none; padding: 11px; border-radius: 8px; font-size: 15px; font-weight: 800; cursor: pointer; }
   .play-btn.paused { background: #2ea043; color: #fff; }
   .time-display { font-size: 13px; font-weight: 700; color: #8b949e; min-width: 85px; text-align: right; font-variant-numeric: tabular-nums; }
 
-  /* 4-Bar Grid */
   .grid-label { font-size: 11px; color: #8b949e; margin-bottom: 6px; display: flex; justify-content: space-between; }
   .bars-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; max-height: calc(100vh - 245px); overflow-y: auto; padding-bottom: 20px; }
   .bar-card { background: #1c2128; border: 1px solid #2d333b; border-radius: 7px; padding: 10px 6px; text-align: center; cursor: pointer; }
@@ -96,6 +92,7 @@
 
 <script>
   let audioCtx = null;
+  let gainNode = null;
   let audioBuffer = null;
   let sourceNode = null;
   let isPlaying = false;
@@ -112,6 +109,19 @@
   const playBtn = document.getElementById('playBtn');
   const barsGrid = document.getElementById('barsGrid');
 
+  function ensureAudioContext() {
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new Ctx();
+      gainNode = audioCtx.createGain();
+      gainNode.gain.value = 1.0;
+      gainNode.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
   fileInput.addEventListener('change', async (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -122,7 +132,7 @@
     document.getElementById('songTitle').textContent = file.name.replace(/\.[^/.]+$/, "");
     barsGrid.innerHTML = '<div class="status" style="grid-column: 1 / -1;">Analyzing beats & detecting BPM...</div>';
 
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    ensureAudioContext();
     if (audioCtx.state === 'suspended') await audioCtx.resume();
 
     const arrayBuffer = await file.arrayBuffer();
@@ -280,13 +290,16 @@
     }
   }
 
-  function startPlayback(offset) {
+  async function startPlayback(offset) {
     stopAudio();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    ensureAudioContext();
+    if (audioCtx.state === 'suspended') {
+      await audioCtx.resume();
+    }
 
     sourceNode = audioCtx.createBufferSource();
     sourceNode.buffer = audioBuffer;
-    sourceNode.connect(audioCtx.destination);
+    sourceNode.connect(gainNode);
     sourceNode.start(0, offset);
 
     startTime = audioCtx.currentTime - offset;
@@ -308,6 +321,7 @@
   function stopAudio() {
     if (sourceNode) {
       try { sourceNode.onended = null; sourceNode.stop(); } catch (e) {}
+      try { sourceNode.disconnect(); } catch (e) {}
       sourceNode = null;
     }
     isPlaying = false;
