@@ -15,14 +15,20 @@
 
   /* Live 4-Beat Top Bar */
   .beat-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
-  .beat-box { background: #1c2128; border: 1px solid #2d333b; border-radius: 8px; height: 42px; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 800; color: #57606a; }
+  .beat-box { background: #1c2128; border: 1px solid #2d333b; border-radius: 8px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 800; color: #57606a; }
   .beat-box.active { background: #00d2d3; color: #0d1117; border-color: #00f2f3; box-shadow: 0 0 10px rgba(0,210,211,0.4); }
   .beat-box.active.b1 { background: #ff4757; color: #fff; border-color: #ff6b81; box-shadow: 0 0 12px rgba(255,71,87,0.5); }
 
-  /* CapCut-Style Waveform Timeline */
+  /* CapCut-Style Center-Playhead Timeline & Waveform */
   .wave-card { background: #1c2128; border: 1px solid #2d333b; border-radius: 8px; padding: 8px; margin-bottom: 10px; }
   .wave-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #8b949e; margin-bottom: 6px; font-variant-numeric: tabular-nums; }
-  .wave-wrap { position: relative; width: 100%; height: 78px; background: #0d1117; border-radius: 6px; overflow: hidden; touch-action: none; cursor: pointer; }
+  .zoom-controls { display: flex; align-items: center; gap: 5px; }
+  .zoom-btn { background: #262c36; color: #e6edf3; border: 1px solid #363e4d; border-radius: 5px; width: 26px; height: 22px; font-size: 13px; font-weight: 800; cursor: pointer; line-height: 1; }
+  .zoom-btn:active { background: #363e4d; }
+  .zoom-label { font-size: 10px; color: #00d2d3; font-weight: 700; min-width: 34px; text-align: center; }
+
+  .wave-wrap { position: relative; width: 100%; height: 86px; background: #0d1117; border-radius: 6px; overflow: hidden; touch-action: none; cursor: grab; }
+  .wave-wrap:active { cursor: grabbing; }
   canvas#waveCanvas { width: 100%; height: 100%; display: block; }
 
   /* Play/Pause & Range Mark Buttons */
@@ -46,7 +52,7 @@
 
   /* 4-Bar Grid */
   .grid-label { font-size: 11px; color: #8b949e; margin-bottom: 6px; display: flex; justify-content: space-between; }
-  .bars-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; max-height: calc(100vh - 365px); min-height: 120px; overflow-y: auto; padding-bottom: 16px; }
+  .bars-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; max-height: calc(100vh - 372px); min-height: 115px; overflow-y: auto; padding-bottom: 16px; }
   .bar-card { background: #1c2128; border: 1px solid #2d333b; border-radius: 7px; padding: 9px 6px; text-align: center; cursor: pointer; }
   .bar-card:active { transform: scale(0.97); }
   .bar-card.current { background: #1f2d3d; border: 2px solid #00d2d3; }
@@ -78,7 +84,11 @@
   <div class="wave-card">
     <div class="wave-top">
       <span id="curTime">0:00.0</span>
-      <span>DRAG / TAP TIMELINE</span>
+      <div class="zoom-controls">
+        <button class="zoom-btn" onclick="changeZoom(0.65)" title="Compress / Zoom Out">-</button>
+        <span class="zoom-label" id="zoomVal">1.0x</span>
+        <button class="zoom-btn" onclick="changeZoom(1.5)" title="Zoom In">+</button>
+      </div>
       <span id="durTime">0:00.0</span>
     </div>
     <div class="wave-wrap" id="waveWrap">
@@ -116,7 +126,7 @@
     <span id="currentBarText">Bar --</span>
   </div>
   <div class="bars-grid" id="barsGrid">
-    <div class="status" style="grid-column: 1 / -1;">Load an MP3, set Start & End on waveform, then split into 4-bar blocks.</div>
+    <div class="status" style="grid-column: 1 / -1;">Load an MP3, drag timeline to set Start & End, then split into 4-bar blocks.</div>
   </div>
 
   <div class="credit">created by paulm</div>
@@ -137,8 +147,12 @@
   let effectiveBpm = 120;
   let barBlocks = [];
   let wavePeaks = [];
+  let zoomLevel = 1.0; // pixels per second base multiplier
   let animFrameId = null;
-  let isScrubbing = false;
+
+  let isDraggingTrack = false;
+  let dragStartX = 0;
+  let dragStartTime = 0;
 
   const fileInput = document.getElementById('fileInput');
   const playBtn = document.getElementById('playBtn');
@@ -164,9 +178,9 @@
 
     stopPlayback();
     pauseOffset = 0;
-    currentFileKey = 'wave4bar_' + file.name + '_' + file.size;
+    currentFileKey = 'wave4bar_capcut_' + file.name + '_' + file.size;
     document.getElementById('songTitle').textContent = file.name.replace(/\.[^/.]+$/, "");
-    barsGrid.innerHTML = '<div class="status" style="grid-column: 1 / -1;">Decoding audio & building CapCut-style waveform...</div>';
+    barsGrid.innerHTML = '<div class="status" style="grid-column: 1 / -1;">Decoding audio & building waveform...</div>';
 
     ensureAudio();
     if (audioCtx.state === 'suspended') await audioCtx.resume();
@@ -174,7 +188,7 @@
     const arrayBuffer = await file.arrayBuffer();
     audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
 
-    wavePeaks = computeWaveformPeaks(audioBuffer, 360);
+    wavePeaks = computeWaveformPeaks(audioBuffer, 1200);
     document.getElementById('durTime').textContent = formatTimePrecise(audioBuffer.duration);
 
     const saved = localStorage.getItem(currentFileKey);
@@ -183,18 +197,21 @@
       startPoint = Math.min(d.startPoint || 0, audioBuffer.duration);
       endPoint = Math.min(d.endPoint || audioBuffer.duration, audioBuffer.duration);
       blockCount = Math.max(1, d.blockCount || 8);
+      zoomLevel = Math.max(0.25, Math.min(12, d.zoomLevel || 1.0));
     } else {
       startPoint = 0;
       endPoint = audioBuffer.duration;
       blockCount = 8;
+      zoomLevel = 1.0;
     }
 
     document.getElementById('blockCountInput').value = blockCount;
     document.getElementById('bpmInput').value = '';
+    document.getElementById('zoomVal').textContent = zoomLevel.toFixed(1) + 'x';
     updateRangeLabels();
     autoSubdivide();
     updateTimeReadout(0);
-    drawWaveform(0);
+    drawTimeline(0);
   });
 
   function computeWaveformPeaks(buffer, numBars) {
@@ -223,7 +240,22 @@
     return peaks;
   }
 
-  function drawWaveform(playheadSec) {
+  function getPixelsPerSecond(viewWidth) {
+    if (!audioBuffer || audioBuffer.duration <= 0) return 20;
+    // At 1.0x zoom, ~45 seconds fit across viewWidth; higher zoom = zoomed-in waveform, lower = compressed
+    const basePps = Math.max(8, viewWidth / 45);
+    return basePps * zoomLevel;
+  }
+
+  function changeZoom(factor) {
+    if (!audioBuffer) return;
+    zoomLevel = Math.max(0.25, Math.min(12, parseFloat((zoomLevel * factor).toFixed(2))));
+    document.getElementById('zoomVal').textContent = zoomLevel.toFixed(1) + 'x';
+    saveState();
+    drawTimeline(getCurrentTime());
+  }
+
+  function drawTimeline(playheadSec) {
     const rect = waveWrap.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
     const w = Math.max(1, Math.floor(rect.width));
@@ -244,91 +276,134 @@
       return;
     }
 
-    const playX = (playheadSec / dur) * w;
-    const startX = (startPoint / dur) * w;
-    const endX = (endPoint / dur) * w;
+    const pps = getPixelsPerSecond(w);
+    const centerX = w / 2;
+    const rulerHeight = 16;
+    const trackTop = rulerHeight;
+    const trackHeight = h - rulerHeight;
+    const midY = trackTop + (trackHeight / 2);
+
+    const timeToX = (t) => centerX + (t - playheadSec) * pps;
+
+    // Top ruler background & ticks (CapCut style)
+    waveCtx.fillStyle = '#141920';
+    waveCtx.fillRect(0, 0, w, rulerHeight);
+
+    let tickStepSec = 5;
+    if (pps >= 70) tickStepSec = 0.5;
+    else if (pps >= 35) tickStepSec = 1;
+    else if (pps >= 16) tickStepSec = 2;
+    else if (pps >= 8) tickStepSec = 5;
+    else tickStepSec = 10;
+
+    const firstTick = Math.max(0, Math.floor((playheadSec - (centerX / pps)) / tickStepSec) * tickStepSec);
+    const lastTick = Math.min(dur, playheadSec + ((w - centerX) / pps) + tickStepSec);
+
+    waveCtx.fillStyle = '#8b949e';
+    waveCtx.strokeStyle = '#30363d';
+    waveCtx.font = '9px system-ui, sans-serif';
+    waveCtx.textAlign = 'center';
+    waveCtx.lineWidth = 1;
+
+    for (let t = firstTick; t <= lastTick + 0.0001; t += tickStepSec) {
+      const x = timeToX(t);
+      waveCtx.beginPath();
+      waveCtx.moveTo(x, rulerHeight - 5);
+      waveCtx.lineTo(x, rulerHeight);
+      waveCtx.stroke();
+
+      const label = tickStepSec < 1 ? t.toFixed(1) + 's' : formatTimeSimple(t);
+      waveCtx.fillText(label, x, 10);
+    }
+
+    // Track lane background
+    waveCtx.fillStyle = '#0d1117';
+    waveCtx.fillRect(0, trackTop, w, trackHeight);
 
     // Shaded active Start-End region
-    waveCtx.fillStyle = 'rgba(0, 210, 211, 0.09)';
-    waveCtx.fillRect(startX, 0, Math.max(0, endX - startX), h);
+    const startX = timeToX(startPoint);
+    const endX = timeToX(endPoint);
+    waveCtx.fillStyle = 'rgba(0, 210, 211, 0.10)';
+    waveCtx.fillRect(startX, trackTop, Math.max(0, endX - startX), trackHeight);
 
-    // Draw waveform bars
-    const barStep = w / wavePeaks.length;
-    const barWidth = Math.max(1.5, barStep * 0.65);
-    const midY = h / 2;
+    // Draw waveform bars only inside visible screen range
+    const visibleStartSec = Math.max(0, playheadSec - (centerX / pps) - 1);
+    const visibleEndSec = Math.min(dur, playheadSec + ((w - centerX) / pps) + 1);
+    const startIdx = Math.max(0, Math.floor((visibleStartSec / dur) * wavePeaks.length));
+    const endIdx = Math.min(wavePeaks.length - 1, Math.ceil((visibleEndSec / dur) * wavePeaks.length));
 
-    for (let i = 0; i < wavePeaks.length; i++) {
-      const x = i * barStep;
-      const amp = Math.max(2, wavePeaks[i] * (h * 0.44));
-      const inActiveRange = x >= startX && x <= endX;
-      const isPlayed = x <= playX;
+    const barWidth = Math.max(1.5, Math.min(4.5, (pps * (dur / wavePeaks.length)) * 0.72));
 
-      if (isPlayed) {
+    for (let i = startIdx; i <= endIdx; i++) {
+      const barTime = (i / wavePeaks.length) * dur;
+      const x = timeToX(barTime);
+      const amp = Math.max(2, wavePeaks[i] * (trackHeight * 0.44));
+      const inRange = barTime >= startPoint && barTime <= endPoint;
+
+      if (barTime <= playheadSec) {
         waveCtx.fillStyle = '#00d2d3';
-      } else if (inActiveRange) {
-        waveCtx.fillStyle = '#4c8dff';
+      } else if (inRange) {
+        waveCtx.fillStyle = '#58a6ff';
       } else {
         waveCtx.fillStyle = '#30363d';
       }
 
-      waveCtx.fillRect(x, midY - amp, barWidth, amp * 2);
+      waveCtx.fillRect(x - (barWidth / 2), midY - amp, barWidth, amp * 2);
     }
 
-    // Start marker line (Green/Blue)
+    // Start marker (Green)
     waveCtx.strokeStyle = '#3fb950';
     waveCtx.lineWidth = 2;
     waveCtx.beginPath();
-    waveCtx.moveTo(startX, 0);
+    waveCtx.moveTo(startX, trackTop);
     waveCtx.lineTo(startX, h);
     waveCtx.stroke();
 
-    // End marker line (Red)
+    // End marker (Red)
     waveCtx.strokeStyle = '#ff4757';
     waveCtx.lineWidth = 2;
     waveCtx.beginPath();
-    waveCtx.moveTo(endX, 0);
+    waveCtx.moveTo(endX, trackTop);
     waveCtx.lineTo(endX, h);
     waveCtx.stroke();
 
-    // Playhead line (White/Bright)
+    // Fixed Center Playhead (White)
     waveCtx.strokeStyle = '#ffffff';
     waveCtx.lineWidth = 2;
     waveCtx.beginPath();
-    waveCtx.moveTo(playX, 0);
-    waveCtx.lineTo(playX, h);
+    waveCtx.moveTo(centerX, 0);
+    waveCtx.lineTo(centerX, h);
     waveCtx.stroke();
 
     waveCtx.restore();
   }
 
-  function seekFromClientX(clientX) {
-    if (!audioBuffer) return;
-    const rect = waveWrap.getBoundingClientRect();
-    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-    const targetSec = ratio * audioBuffer.duration;
-    pauseOffset = targetSec;
-    updateTimeReadout(targetSec);
-    drawWaveform(targetSec);
-    if (isPlaying) {
-      startPlayback(targetSec);
-    }
-  }
-
   waveWrap.addEventListener('pointerdown', (e) => {
     if (!audioBuffer) return;
-    isScrubbing = true;
+    isDraggingTrack = true;
+    dragStartX = e.clientX;
+    dragStartTime = getCurrentTime();
     waveWrap.setPointerCapture(e.pointerId);
-    seekFromClientX(e.clientX);
   });
 
   waveWrap.addEventListener('pointermove', (e) => {
-    if (!isScrubbing || !audioBuffer) return;
-    seekFromClientX(e.clientX);
+    if (!isDraggingTrack || !audioBuffer) return;
+    const rect = waveWrap.getBoundingClientRect();
+    const pps = getPixelsPerSecond(rect.width);
+    const deltaX = e.clientX - dragStartX;
+    // Dragging right moves playhead backward (CapCut style)
+    const nextSec = Math.max(0, Math.min(audioBuffer.duration, dragStartTime - (deltaX / pps)));
+    pauseOffset = nextSec;
+    updateTimeReadout(nextSec);
+    drawTimeline(nextSec);
+    if (isPlaying) {
+      startPlayback(nextSec);
+    }
   });
 
   waveWrap.addEventListener('pointerup', (e) => {
-    if (!isScrubbing) return;
-    isScrubbing = false;
+    if (!isDraggingTrack) return;
+    isDraggingTrack = false;
     try { waveWrap.releasePointerCapture(e.pointerId); } catch (_) {}
   });
 
@@ -339,7 +414,7 @@
     saveState();
     updateRangeLabels();
     autoSubdivide();
-    drawWaveform(t);
+    drawTimeline(t);
   }
 
   function setEndPoint() {
@@ -349,7 +424,7 @@
     saveState();
     updateRangeLabels();
     autoSubdivide();
-    drawWaveform(t);
+    drawTimeline(t);
   }
 
   function updateRangeLabels() {
@@ -401,7 +476,7 @@
 
     saveState();
     renderBlocks();
-    drawWaveform(getCurrentTime());
+    drawTimeline(getCurrentTime());
   }
 
   function renderBlocks() {
@@ -455,7 +530,7 @@
         pauseOffset = 0;
         stopPlayback();
         updateTimeReadout(0);
-        drawWaveform(0);
+        drawTimeline(0);
       }
     };
 
@@ -486,7 +561,7 @@
     if (!isPlaying) return;
     const now = getCurrentTime();
     updateTimeReadout(now);
-    drawWaveform(now);
+    drawTimeline(now);
 
     if (barBlocks.length > 0 && now >= startPoint && now <= endPoint) {
       const span = Math.max(0.4, endPoint - startPoint);
@@ -542,6 +617,13 @@
     document.getElementById('curTime').textContent = formatTimePrecise(sec);
   }
 
+  function formatTimeSimple(sec) {
+    const safe = Math.max(0, Math.floor(sec || 0));
+    const m = Math.floor(safe / 60);
+    const s = safe % 60;
+    return `${m}:${s < 10 ? '0' : ''}${s}`;
+  }
+
   function formatTimePrecise(sec) {
     const safe = Math.max(0, sec || 0);
     const m = Math.floor(safe / 60);
@@ -555,12 +637,13 @@
     localStorage.setItem(currentFileKey, JSON.stringify({
       startPoint,
       endPoint,
-      blockCount
+      blockCount,
+      zoomLevel
     }));
   }
 
   window.addEventListener('resize', () => {
-    if (audioBuffer) drawWaveform(getCurrentTime());
+    if (audioBuffer) drawTimeline(getCurrentTime());
   });
 </script>
 </body>
