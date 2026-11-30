@@ -3,45 +3,59 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>4-Bar Auto Split Player</title>
+<title>4-Bar Waveform Split Player</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
   body { background: #12151a; color: #e6edf3; padding: 12px; max-width: 480px; margin: 0 auto; user-select: none; }
-  
+
   .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
   .title { font-size: 15px; font-weight: 700; color: #00d2d3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 65%; }
   .upload-btn { background: #222730; color: #fff; border: 1px solid #363e4d; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
   input[type="file"] { display: none; }
 
+  /* Live 4-Beat Top Bar */
   .beat-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
-  .beat-box { background: #1c2128; border: 1px solid #2d333b; border-radius: 8px; height: 46px; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; color: #57606a; transition: background 0.05s; }
+  .beat-box { background: #1c2128; border: 1px solid #2d333b; border-radius: 8px; height: 42px; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 800; color: #57606a; }
   .beat-box.active { background: #00d2d3; color: #0d1117; border-color: #00f2f3; box-shadow: 0 0 10px rgba(0,210,211,0.4); }
   .beat-box.active.b1 { background: #ff4757; color: #fff; border-color: #ff6b81; box-shadow: 0 0 12px rgba(255,71,87,0.5); }
 
-  .controls-card { background: #1c2128; border: 1px solid #2d333b; border-radius: 8px; padding: 10px; margin-bottom: 10px; }
-  .info-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #8b949e; margin-bottom: 8px; }
-  .info-val { color: #ff4757; font-weight: 800; font-size: 13px; }
-  
-  .nudge-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
-  .nudge-btn { background: #262c36; color: #c9d1d9; border: 1px solid #363e4d; padding: 6px 2px; border-radius: 5px; font-size: 11px; font-weight: 600; cursor: pointer; }
-  .nudge-btn:active { background: #363e4d; }
+  /* CapCut-Style Waveform Timeline */
+  .wave-card { background: #1c2128; border: 1px solid #2d333b; border-radius: 8px; padding: 8px; margin-bottom: 10px; }
+  .wave-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #8b949e; margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+  .wave-wrap { position: relative; width: 100%; height: 78px; background: #0d1117; border-radius: 6px; overflow: hidden; touch-action: none; cursor: pointer; }
+  canvas#waveCanvas { width: 100%; height: 100%; display: block; }
 
-  .transport { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-  .play-btn { flex: 1; background: #00d2d3; color: #0d1117; border: none; padding: 11px; border-radius: 8px; font-size: 15px; font-weight: 800; cursor: pointer; }
-  .play-btn.paused { background: #2ea043; color: #fff; }
-  .time-display { font-size: 13px; font-weight: 700; color: #8b949e; min-width: 85px; text-align: right; font-variant-numeric: tabular-nums; }
+  /* Play/Pause & Range Mark Buttons */
+  .transport { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+  .btn { border: none; padding: 10px 6px; border-radius: 7px; font-size: 12px; font-weight: 800; cursor: pointer; color: #fff; }
+  .btn:active { transform: scale(0.98); }
+  .play-btn { background: #2ea043; font-size: 13px; }
+  .play-btn.playing { background: #00d2d3; color: #0d1117; }
+  .mark-start { background: #1f6feb; }
+  .mark-end { background: #da3633; }
 
+  /* Start / End / Auto-Subdivide Controls */
+  .sub-card { background: #1c2128; border: 1px solid #2d333b; border-radius: 8px; padding: 9px; margin-bottom: 10px; }
+  .range-row { display: flex; justify-content: space-between; font-size: 11px; color: #8b949e; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+  .range-row b { color: #e6edf3; }
+  .sub-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; align-items: end; }
+  .field-box { display: flex; flex-direction: column; gap: 3px; }
+  .field-box label { font-size: 10px; color: #8b949e; font-weight: 700; }
+  .field-box input { background: #0d1117; border: 1px solid #363e4d; color: #fff; border-radius: 5px; padding: 6px; font-size: 12px; font-weight: 700; width: 100%; text-align: center; }
+  .split-btn { background: #00d2d3; color: #0d1117; border: none; padding: 7px 10px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; height: 30px; }
+
+  /* 4-Bar Grid */
   .grid-label { font-size: 11px; color: #8b949e; margin-bottom: 6px; display: flex; justify-content: space-between; }
-  .bars-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; max-height: calc(100vh - 245px); overflow-y: auto; padding-bottom: 20px; }
-  .bar-card { background: #1c2128; border: 1px solid #2d333b; border-radius: 7px; padding: 10px 6px; text-align: center; cursor: pointer; }
+  .bars-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; max-height: calc(100vh - 365px); min-height: 120px; overflow-y: auto; padding-bottom: 16px; }
+  .bar-card { background: #1c2128; border: 1px solid #2d333b; border-radius: 7px; padding: 9px 6px; text-align: center; cursor: pointer; }
   .bar-card:active { transform: scale(0.97); }
   .bar-card.current { background: #1f2d3d; border: 2px solid #00d2d3; }
-  .bar-num { font-size: 13px; font-weight: 800; color: #e6edf3; }
+  .bar-num { font-size: 12px; font-weight: 800; color: #e6edf3; }
   .bar-card.current .bar-num { color: #00d2d3; }
-  .bar-time { font-size: 10px; color: #8b949e; margin-top: 2px; }
+  .bar-time { font-size: 10px; color: #8b949e; margin-top: 2px; font-variant-numeric: tabular-nums; }
 
-  .status { text-align: center; font-size: 13px; color: #8b949e; padding: 30px 10px; }
-  .credit { text-align: center; font-size: 10px; font-style: italic; color: #484f58; margin-top: 8px; }
+  .status { text-align: center; font-size: 12px; color: #8b949e; padding: 24px 10px; }
+  .credit { text-align: center; font-size: 10px; font-style: italic; color: #484f58; margin-top: 6px; }
 </style>
 </head>
 <body>
@@ -61,31 +75,48 @@
     <div class="beat-box" id="beat3">4</div>
   </div>
 
-  <div class="controls-card">
-    <div class="info-row">
-      <span>BPM: <span class="info-val" id="bpmVal">--</span></span>
-      <span>Offset: <span class="info-val" id="offsetVal">0.00s</span></span>
-      <span>Blocks: <span class="info-val" id="totalBlocks">0</span></span>
+  <div class="wave-card">
+    <div class="wave-top">
+      <span id="curTime">0:00.0</span>
+      <span>DRAG / TAP TIMELINE</span>
+      <span id="durTime">0:00.0</span>
     </div>
-    <div class="nudge-row">
-      <button class="nudge-btn" onclick="nudgeOffset(-0.01)">-10ms</button>
-      <button class="nudge-btn" onclick="nudgeOffset(0.01)">+10ms</button>
-      <button class="nudge-btn" onclick="shiftBeat(-1)">-1 Beat</button>
-      <button class="nudge-btn" onclick="shiftBeat(1)">+1 Beat</button>
+    <div class="wave-wrap" id="waveWrap">
+      <canvas id="waveCanvas"></canvas>
     </div>
   </div>
 
   <div class="transport">
-    <button class="play-btn paused" id="playBtn" onclick="togglePlay()">PLAY</button>
-    <div class="time-display" id="timeDisplay">0:00 / 0:00</div>
+    <button class="btn play-btn" id="playBtn" onclick="togglePlay()">PLAY</button>
+    <button class="btn mark-start" onclick="setStartPoint()">SET START</button>
+    <button class="btn mark-end" onclick="setEndPoint()">SET END</button>
+  </div>
+
+  <div class="sub-card">
+    <div class="range-row">
+      <span>Start: <b id="startLabel">0:00.0</b></span>
+      <span>End: <b id="endLabel">0:00.0</b></span>
+      <span>BPM: <b id="calcBpm">--</b></span>
+    </div>
+    <div class="sub-row">
+      <div class="field-box">
+        <label>4-BAR BLOCKS</label>
+        <input type="number" id="blockCountInput" min="1" max="200" value="8" onchange="autoSubdivide()">
+      </div>
+      <div class="field-box">
+        <label>OR BPM (4/4)</label>
+        <input type="number" id="bpmInput" min="30" max="260" placeholder="Auto" onchange="splitByBpm()">
+      </div>
+      <button class="split-btn" onclick="autoSubdivide()">SPLIT</button>
+    </div>
   </div>
 
   <div class="grid-label">
-    <span>4-BAR SPLIT BLOCKS (TAP TO JUMP)</span>
+    <span>4-BAR BLOCKS (TAP TO JUMP)</span>
     <span id="currentBarText">Bar --</span>
   </div>
   <div class="bars-grid" id="barsGrid">
-    <div class="status" style="grid-column: 1 / -1;">Load an MP3 to auto-detect beats & split into 4-bar blocks.</div>
+    <div class="status" style="grid-column: 1 / -1;">Load an MP3, set Start & End on waveform, then split into 4-bar blocks.</div>
   </div>
 
   <div class="credit">created by paulm</div>
@@ -96,20 +127,27 @@
   let audioBuffer = null;
   let sourceNode = null;
   let isPlaying = false;
-  let startTime = 0;
+  let startWallTime = 0;
   let pauseOffset = 0;
 
   let currentFileKey = '';
-  let detectedBpm = 120;
-  let firstBeatOffset = 0;
+  let startPoint = 0;
+  let endPoint = 0;
+  let blockCount = 8;
+  let effectiveBpm = 120;
   let barBlocks = [];
+  let wavePeaks = [];
   let animFrameId = null;
+  let isScrubbing = false;
 
   const fileInput = document.getElementById('fileInput');
   const playBtn = document.getElementById('playBtn');
   const barsGrid = document.getElementById('barsGrid');
+  const waveWrap = document.getElementById('waveWrap');
+  const waveCanvas = document.getElementById('waveCanvas');
+  const waveCtx = waveCanvas.getContext('2d');
 
-  function ensureAudioContext() {
+  function ensureAudio() {
     if (!audioCtx) {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       audioCtx = new Ctx();
@@ -117,167 +155,256 @@
       gainNode.gain.value = 1.0;
       gainNode.connect(audioCtx.destination);
     }
-    if (audioCtx.state === 'suspended') {
-      audioCtx.resume();
-    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
   }
 
   fileInput.addEventListener('change', async (e) => {
     const file = e.target.files[0];
     if (!file) return;
 
-    stopAudio();
+    stopPlayback();
     pauseOffset = 0;
-    currentFileKey = '4bar_v2_' + file.name + '_' + file.size;
+    currentFileKey = 'wave4bar_' + file.name + '_' + file.size;
     document.getElementById('songTitle').textContent = file.name.replace(/\.[^/.]+$/, "");
-    barsGrid.innerHTML = '<div class="status" style="grid-column: 1 / -1;">Analyzing instrument transients & BPM...</div>';
+    barsGrid.innerHTML = '<div class="status" style="grid-column: 1 / -1;">Decoding audio & building CapCut-style waveform...</div>';
 
-    ensureAudioContext();
+    ensureAudio();
     if (audioCtx.state === 'suspended') await audioCtx.resume();
 
     const arrayBuffer = await file.arrayBuffer();
     audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
 
+    wavePeaks = computeWaveformPeaks(audioBuffer, 360);
+    document.getElementById('durTime').textContent = formatTimePrecise(audioBuffer.duration);
+
     const saved = localStorage.getItem(currentFileKey);
     if (saved) {
-      const data = JSON.parse(saved);
-      detectedBpm = data.bpm;
-      firstBeatOffset = data.offset;
+      const d = JSON.parse(saved);
+      startPoint = Math.min(d.startPoint || 0, audioBuffer.duration);
+      endPoint = Math.min(d.endPoint || audioBuffer.duration, audioBuffer.duration);
+      blockCount = Math.max(1, d.blockCount || 8);
     } else {
-      const analysis = await analyzeAudioBeats(audioBuffer);
-      detectedBpm = analysis.bpm;
-      firstBeatOffset = analysis.offset;
-      saveSongSettings();
+      startPoint = 0;
+      endPoint = audioBuffer.duration;
+      blockCount = 8;
     }
 
-    buildFourBarGrid();
-    updateTimeDisplay(0);
+    document.getElementById('blockCountInput').value = blockCount;
+    document.getElementById('bpmInput').value = '';
+    updateRangeLabels();
+    autoSubdivide();
+    updateTimeReadout(0);
+    drawWaveform(0);
   });
 
-  async function analyzeAudioBeats(buffer) {
-    const sampleRate = buffer.sampleRate;
-    const offlineCtx = new OfflineAudioContext(1, buffer.length, sampleRate);
-    const src = offlineCtx.createBufferSource();
-    src.buffer = buffer;
+  function computeWaveformPeaks(buffer, numBars) {
+    const ch0 = buffer.getChannelData(0);
+    const ch1 = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : ch0;
+    const len = ch0.length;
+    const step = Math.max(1, Math.floor(len / numBars));
+    const peaks = new Float32Array(numBars);
+    let maxPeak = 0.001;
 
-    // Band-ish focus via lowpass + highpass to isolate kick/snare/low-mid attack
-    const lowpass = offlineCtx.createBiquadFilter();
-    lowpass.type = 'lowpass';
-    lowpass.frequency.value = 250;
-
-    const highpass = offlineCtx.createBiquadFilter();
-    highpass.type = 'highpass';
-    highpass.frequency.value = 50;
-
-    src.connect(highpass);
-    highpass.connect(lowpass);
-    lowpass.connect(offlineCtx.destination);
-    src.start(0);
-
-    const filtered = await offlineCtx.startRendering();
-    const samples = filtered.getChannelData(0);
-
-    // 10ms hop energy & positive spectral/energy flux (onset detection)
-    const hopSec = 0.01;
-    const hopSamples = Math.floor(sampleRate * hopSec);
-    const numFrames = Math.floor(samples.length / hopSamples);
-    const flux = new Float32Array(numFrames);
-
-    let prevEnergy = 0;
-    for (let i = 0; i < numFrames; i++) {
-      let sum = 0;
-      const start = i * hopSamples;
-      for (let j = 0; j < hopSamples; j++) {
-        const s = samples[start + j];
-        sum += s * s;
+    for (let i = 0; i < numBars; i++) {
+      const start = i * step;
+      const end = Math.min(start + step, len);
+      let peak = 0;
+      for (let j = start; j < end; j += 2) {
+        const mag = Math.max(Math.abs(ch0[j]), Math.abs(ch1[j]));
+        if (mag > peak) peak = mag;
       }
-      const energy = Math.sqrt(sum / hopSamples);
-      const diff = energy - prevEnergy;
-      flux[i] = diff > 0 ? diff : 0;
-      prevEnergy = energy;
+      peaks[i] = peak;
+      if (peak > maxPeak) maxPeak = peak;
     }
 
-    // Autocorrelation over tempo range 55 - 185 BPM
-    const minBpm = 55;
-    const maxBpm = 185;
-    let bestBpm = 120;
-    let bestScore = -1;
-
-    for (let bpm = minBpm; bpm <= maxBpm; bpm++) {
-      const lagFrames = Math.round((60 / bpm) / hopSec);
-      if (lagFrames < 1 || lagFrames >= numFrames / 2) continue;
-
-      let corr = 0;
-      const limit = numFrames - lagFrames;
-      for (let i = 0; i < limit; i++) {
-        corr += flux[i] * flux[i + lagFrames];
-      }
-
-      // Slight perceptual weight around common 70-150 BPM range
-      const weight = (bpm >= 70 && bpm <= 150) ? 1.08 : 0.96;
-      const score = corr * weight;
-
-      if (score > bestScore) {
-        bestScore = score;
-        bestBpm = bpm;
-      }
+    for (let i = 0; i < numBars; i++) {
+      peaks[i] = peaks[i] / maxPeak;
     }
-
-    // Find phase offset (0 to beatDur) with highest cumulative onset flux
-    const beatDur = 60 / bestBpm;
-    const beatFrames = Math.max(1, Math.round(beatDur / hopSec));
-    let bestPhaseFrame = 0;
-    let maxPhaseSum = -1;
-
-    for (let phase = 0; phase < beatFrames; phase++) {
-      let sum = 0;
-      for (let idx = phase; idx < numFrames; idx += beatFrames) {
-        sum += flux[idx];
-      }
-      if (sum > maxPhaseSum) {
-        maxPhaseSum = sum;
-        bestPhaseFrame = phase;
-      }
-    }
-
-    const offsetSec = parseFloat((bestPhaseFrame * hopSec).toFixed(3));
-    return { bpm: bestBpm, offset: offsetSec };
+    return peaks;
   }
 
-  function saveSongSettings() {
-    if (!currentFileKey) return;
-    localStorage.setItem(currentFileKey, JSON.stringify({
-      bpm: detectedBpm,
-      offset: firstBeatOffset
-    }));
+  function drawWaveform(playheadSec) {
+    const rect = waveWrap.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const w = Math.max(1, Math.floor(rect.width));
+    const h = Math.max(1, Math.floor(rect.height));
+
+    if (waveCanvas.width !== w * dpr || waveCanvas.height !== h * dpr) {
+      waveCanvas.width = w * dpr;
+      waveCanvas.height = h * dpr;
+    }
+
+    waveCtx.save();
+    waveCtx.scale(dpr, dpr);
+    waveCtx.clearRect(0, 0, w, h);
+
+    const dur = audioBuffer ? audioBuffer.duration : 0;
+    if (!dur || !wavePeaks.length) {
+      waveCtx.restore();
+      return;
+    }
+
+    const playX = (playheadSec / dur) * w;
+    const startX = (startPoint / dur) * w;
+    const endX = (endPoint / dur) * w;
+
+    // Shaded active Start-End region
+    waveCtx.fillStyle = 'rgba(0, 210, 211, 0.09)';
+    waveCtx.fillRect(startX, 0, Math.max(0, endX - startX), h);
+
+    // Draw waveform bars
+    const barStep = w / wavePeaks.length;
+    const barWidth = Math.max(1.5, barStep * 0.65);
+    const midY = h / 2;
+
+    for (let i = 0; i < wavePeaks.length; i++) {
+      const x = i * barStep;
+      const amp = Math.max(2, wavePeaks[i] * (h * 0.44));
+      const inActiveRange = x >= startX && x <= endX;
+      const isPlayed = x <= playX;
+
+      if (isPlayed) {
+        waveCtx.fillStyle = '#00d2d3';
+      } else if (inActiveRange) {
+        waveCtx.fillStyle = '#4c8dff';
+      } else {
+        waveCtx.fillStyle = '#30363d';
+      }
+
+      waveCtx.fillRect(x, midY - amp, barWidth, amp * 2);
+    }
+
+    // Start marker line (Green/Blue)
+    waveCtx.strokeStyle = '#3fb950';
+    waveCtx.lineWidth = 2;
+    waveCtx.beginPath();
+    waveCtx.moveTo(startX, 0);
+    waveCtx.lineTo(startX, h);
+    waveCtx.stroke();
+
+    // End marker line (Red)
+    waveCtx.strokeStyle = '#ff4757';
+    waveCtx.lineWidth = 2;
+    waveCtx.beginPath();
+    waveCtx.moveTo(endX, 0);
+    waveCtx.lineTo(endX, h);
+    waveCtx.stroke();
+
+    // Playhead line (White/Bright)
+    waveCtx.strokeStyle = '#ffffff';
+    waveCtx.lineWidth = 2;
+    waveCtx.beginPath();
+    waveCtx.moveTo(playX, 0);
+    waveCtx.lineTo(playX, h);
+    waveCtx.stroke();
+
+    waveCtx.restore();
   }
 
-  function buildFourBarGrid() {
+  function seekFromClientX(clientX) {
     if (!audioBuffer) return;
-    const duration = audioBuffer.duration;
-    const beatDur = 60 / detectedBpm;
-    const fourBarDur = beatDur * 16;
+    const rect = waveWrap.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    const targetSec = ratio * audioBuffer.duration;
+    pauseOffset = targetSec;
+    updateTimeReadout(targetSec);
+    drawWaveform(targetSec);
+    if (isPlaying) {
+      startPlayback(targetSec);
+    }
+  }
 
+  waveWrap.addEventListener('pointerdown', (e) => {
+    if (!audioBuffer) return;
+    isScrubbing = true;
+    waveWrap.setPointerCapture(e.pointerId);
+    seekFromClientX(e.clientX);
+  });
+
+  waveWrap.addEventListener('pointermove', (e) => {
+    if (!isScrubbing || !audioBuffer) return;
+    seekFromClientX(e.clientX);
+  });
+
+  waveWrap.addEventListener('pointerup', (e) => {
+    if (!isScrubbing) return;
+    isScrubbing = false;
+    try { waveWrap.releasePointerCapture(e.pointerId); } catch (_) {}
+  });
+
+  function setStartPoint() {
+    if (!audioBuffer) return;
+    const t = getCurrentTime();
+    startPoint = Math.min(t, Math.max(0, endPoint - 0.5));
+    saveState();
+    updateRangeLabels();
+    autoSubdivide();
+    drawWaveform(t);
+  }
+
+  function setEndPoint() {
+    if (!audioBuffer) return;
+    const t = getCurrentTime();
+    endPoint = Math.max(t, Math.min(audioBuffer.duration, startPoint + 0.5));
+    saveState();
+    updateRangeLabels();
+    autoSubdivide();
+    drawWaveform(t);
+  }
+
+  function updateRangeLabels() {
+    document.getElementById('startLabel').textContent = formatTimePrecise(startPoint);
+    document.getElementById('endLabel').textContent = formatTimePrecise(endPoint);
+  }
+
+  function splitByBpm() {
+    if (!audioBuffer) return;
+    const bpmVal = parseFloat(document.getElementById('bpmInput').value);
+    if (!bpmVal || bpmVal < 30 || bpmVal > 260) return;
+
+    const span = Math.max(0.5, endPoint - startPoint);
+    const fourBarSec = (60 / bpmVal) * 16;
+    const blocks = Math.max(1, Math.round(span / fourBarSec));
+    blockCount = blocks;
+    document.getElementById('blockCountInput').value = blockCount;
+    autoSubdivide();
+  }
+
+  function autoSubdivide() {
+    if (!audioBuffer) return;
+    const count = Math.max(1, Math.min(200, parseInt(document.getElementById('blockCountInput').value, 10) || 1));
+    blockCount = count;
+
+    const span = Math.max(0.4, endPoint - startPoint);
+    const blockDur = span / blockCount;
+    const beatDur = blockDur / 16;
+    effectiveBpm = Math.round(60 / beatDur);
+
+    document.getElementById('calcBpm').textContent = effectiveBpm;
     barBlocks = [];
-    let t = firstBeatOffset;
-    let barNum = 1;
 
-    while (t < duration) {
+    for (let i = 0; i < blockCount; i++) {
+      const sTime = startPoint + (i * blockDur);
+      const eTime = (i === blockCount - 1) ? endPoint : startPoint + ((i + 1) * blockDur);
+      const startBar = (i * 4) + 1;
+      const endBar = (i + 1) * 4;
+
       barBlocks.push({
-        index: barBlocks.length,
-        startBar: barNum,
-        endBar: barNum + 3,
-        startTime: t,
-        endTime: Math.min(t + fourBarDur, duration)
+        index: i,
+        startBar,
+        endBar,
+        startTime: sTime,
+        endTime: eTime,
+        beatDur
       });
-      t += fourBarDur;
-      barNum += 4;
     }
 
-    document.getElementById('bpmVal').textContent = detectedBpm;
-    document.getElementById('offsetVal').textContent = firstBeatOffset.toFixed(2) + 's';
-    document.getElementById('totalBlocks').textContent = barBlocks.length;
+    saveState();
+    renderBlocks();
+    drawWaveform(getCurrentTime());
+  }
 
+  function renderBlocks() {
     barsGrid.innerHTML = '';
     barBlocks.forEach((blk) => {
       const div = document.createElement('div');
@@ -285,16 +412,16 @@
       div.id = 'blk_' + blk.index;
       div.innerHTML = `
         <div class="bar-num">Bars ${blk.startBar}-${blk.endBar}</div>
-        <div class="bar-time">${formatTime(blk.startTime)}</div>
+        <div class="bar-time">${formatTimePrecise(blk.startTime)}</div>
       `;
       div.onclick = () => jumpToBlock(blk.startTime);
       barsGrid.appendChild(div);
     });
   }
 
-  function jumpToBlock(targetTime) {
+  function jumpToBlock(targetSec) {
     if (!audioBuffer) return;
-    pauseOffset = Math.max(0, Math.min(targetTime, audioBuffer.duration - 0.05));
+    pauseOffset = Math.max(0, Math.min(targetSec, audioBuffer.duration - 0.05));
     startPlayback(pauseOffset);
   }
 
@@ -302,142 +429,139 @@
     if (!audioBuffer) return;
     if (isPlaying) {
       pauseOffset = getCurrentTime();
-      stopAudio();
+      stopPlayback();
     } else {
       startPlayback(pauseOffset);
     }
   }
 
-  async function startPlayback(offset) {
-    stopAudio();
-    ensureAudioContext();
-    if (audioCtx.state === 'suspended') {
-      await audioCtx.resume();
-    }
+  async function startPlayback(offsetSec) {
+    stopPlayback();
+    ensureAudio();
+    if (audioCtx.state === 'suspended') await audioCtx.resume();
 
     sourceNode = audioCtx.createBufferSource();
     sourceNode.buffer = audioBuffer;
     sourceNode.connect(gainNode);
-    sourceNode.start(0, offset);
+    sourceNode.start(0, offsetSec);
 
-    startTime = audioCtx.currentTime - offset;
+    startWallTime = audioCtx.currentTime - offsetSec;
     isPlaying = true;
     playBtn.textContent = 'PAUSE';
-    playBtn.classList.remove('paused');
+    playBtn.classList.add('playing');
 
     sourceNode.onended = () => {
       if (isPlaying && getCurrentTime() >= audioBuffer.duration - 0.05) {
         pauseOffset = 0;
-        stopAudio();
-        updateTimeDisplay(0);
+        stopPlayback();
+        updateTimeReadout(0);
+        drawWaveform(0);
       }
     };
 
-    updateLoop();
+    loop();
   }
 
-  function stopAudio() {
+  function stopPlayback() {
     if (sourceNode) {
-      try { sourceNode.onended = null; sourceNode.stop(); } catch (e) {}
-      try { sourceNode.disconnect(); } catch (e) {}
+      try { sourceNode.onended = null; sourceNode.stop(); } catch (_) {}
+      try { sourceNode.disconnect(); } catch (_) {}
       sourceNode = null;
     }
     isPlaying = false;
     playBtn.textContent = 'PLAY';
-    playBtn.classList.add('paused');
+    playBtn.classList.remove('playing');
     if (animFrameId) cancelAnimationFrame(animFrameId);
-    clearBeatLights();
+    clearBeats();
   }
 
   function getCurrentTime() {
     if (!audioBuffer) return 0;
-    return isPlaying ? Math.min(audioCtx.currentTime - startTime, audioBuffer.duration) : pauseOffset;
+    if (!isPlaying) return pauseOffset;
+    return Math.min(audioCtx.currentTime - startWallTime, audioBuffer.duration);
   }
 
-  function updateLoop() {
+  let lastBlk = -1;
+  function loop() {
     if (!isPlaying) return;
     const now = getCurrentTime();
-    updateTimeDisplay(now);
+    updateTimeReadout(now);
+    drawWaveform(now);
 
-    const beatDur = 60 / detectedBpm;
-    const elapsedFromFirstBeat = now - firstBeatOffset;
+    if (barBlocks.length > 0 && now >= startPoint && now <= endPoint) {
+      const span = Math.max(0.4, endPoint - startPoint);
+      const blockDur = span / barBlocks.length;
+      const beatDur = blockDur / 16;
+      const elapsed = now - startPoint;
 
-    if (elapsedFromFirstBeat >= 0) {
-      const totalBeats = Math.floor(elapsedFromFirstBeat / beatDur);
-      const currentBeatInBar = totalBeats % 4;
-      const currentBarNumber = Math.floor(totalBeats / 4) + 1;
+      const totalBeats = Math.floor(elapsed / beatDur);
+      const beatInBar = ((totalBeats % 4) + 4) % 4;
+      const barNum = Math.floor(totalBeats / 4) + 1;
+      const blkIdx = Math.min(barBlocks.length - 1, Math.floor(elapsed / blockDur));
 
-      highlightBeat(currentBeatInBar);
-      document.getElementById('currentBarText').textContent = 'Bar ' + currentBarNumber;
+      highlightBeat(beatInBar);
+      document.getElementById('currentBarText').textContent = 'Bar ' + barNum;
 
-      const activeBlkIdx = Math.floor(totalBeats / 16);
-      highlightBlock(activeBlkIdx);
+      if (blkIdx !== lastBlk) {
+        if (lastBlk >= 0) {
+          const prev = document.getElementById('blk_' + lastBlk);
+          if (prev) prev.classList.remove('current');
+        }
+        const curr = document.getElementById('blk_' + blkIdx);
+        if (curr) {
+          curr.classList.add('current');
+          curr.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+        lastBlk = blkIdx;
+      }
     } else {
-      clearBeatLights();
+      clearBeats();
     }
 
-    animFrameId = requestAnimationFrame(updateLoop);
+    animFrameId = requestAnimationFrame(loop);
   }
 
-  function highlightBeat(beatIdx) {
+  function highlightBeat(idx) {
     for (let i = 0; i < 4; i++) {
       const el = document.getElementById('beat' + i);
       el.classList.remove('active', 'b1');
-      if (i === beatIdx) {
+      if (i === idx) {
         el.classList.add('active');
         if (i === 0) el.classList.add('b1');
       }
     }
   }
 
-  function clearBeatLights() {
+  function clearBeats() {
     for (let i = 0; i < 4; i++) {
       document.getElementById('beat' + i).classList.remove('active', 'b1');
     }
   }
 
-  let lastHighlightedBlk = -1;
-  function highlightBlock(idx) {
-    if (idx === lastHighlightedBlk) return;
-    if (lastHighlightedBlk >= 0) {
-      const prev = document.getElementById('blk_' + lastHighlightedBlk);
-      if (prev) prev.classList.remove('current');
-    }
-    const curr = document.getElementById('blk_' + idx);
-    if (curr) {
-      curr.classList.add('current');
-      curr.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-    lastHighlightedBlk = idx;
+  function updateTimeReadout(sec) {
+    document.getElementById('curTime').textContent = formatTimePrecise(sec);
   }
 
-  function nudgeOffset(delta) {
-    if (!audioBuffer) return;
-    firstBeatOffset = Math.max(0, parseFloat((firstBeatOffset + delta).toFixed(3)));
-    saveSongSettings();
-    lastHighlightedBlk = -1;
-    buildFourBarGrid();
+  function formatTimePrecise(sec) {
+    const safe = Math.max(0, sec || 0);
+    const m = Math.floor(safe / 60);
+    const s = Math.floor(safe % 60);
+    const tenths = Math.floor((safe % 1) * 10);
+    return `${m}:${s < 10 ? '0' : ''}${s}.${tenths}`;
   }
 
-  function shiftBeat(dir) {
-    if (!audioBuffer) return;
-    const beatDur = 60 / detectedBpm;
-    firstBeatOffset = Math.max(0, parseFloat((firstBeatOffset + (dir * beatDur)).toFixed(3)));
-    saveSongSettings();
-    lastHighlightedBlk = -1;
-    buildFourBarGrid();
+  function saveState() {
+    if (!currentFileKey) return;
+    localStorage.setItem(currentFileKey, JSON.stringify({
+      startPoint,
+      endPoint,
+      blockCount
+    }));
   }
 
-  function updateTimeDisplay(curr) {
-    const dur = audioBuffer ? audioBuffer.duration : 0;
-    document.getElementById('timeDisplay').textContent = `${formatTime(curr)} / ${formatTime(dur)}`;
-  }
-
-  function formatTime(sec) {
-    const m = Math.floor(sec / 60);
-    const s = Math.floor(sec % 60);
-    return `${m}:${s < 10 ? '0' : ''}${s}`;
-  }
+  window.addEventListener('resize', () => {
+    if (audioBuffer) drawWaveform(getCurrentTime());
+  });
 </script>
 </body>
 </html>
