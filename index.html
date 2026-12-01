@@ -19,227 +19,275 @@ body {
   margin:0;background:var(--bg);color:var(--text);
   font-family:system-ui,-apple-system,Segoe UI,sans-serif;
 }
-.app { max-width:700px;margin:auto;padding:15px }
-h1 { font-size:22px;margin:5px 0 }
-.subtitle { color:var(--muted);font-size:12px }
+.app { max-width:700px;margin:auto;padding:14px }
+
+/* Top Header (Moises-style) */
+.topbar {
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:6px 2px 10px;
+}
+.topLeft { display:flex;align-items:center;gap:10px;min-width:0;flex:1 }
+.iconBadge {
+  width:42px;height:42px;border-radius:12px;
+  background:var(--panel2);border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;
+  font-size:19px;flex-shrink:0;
+}
+.titleWrap { min-width:0;flex:1 }
+h1 { font-size:17px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis }
+.song {
+  color:var(--muted);font-size:12px;margin-top:2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.topRight { display:flex;align-items:center;gap:8px;flex-shrink:0 }
+.fileBtn {
+  position:relative;overflow:hidden;
+  width:42px;height:42px;border-radius:12px;
+  background:var(--panel2);border:1px solid #34485a;
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;cursor:pointer;
+}
+.fileBtn:active { transform:scale(.97) }
+.fileBtn input[type=file] {
+  position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0;
+}
+
 .panel {
   background:var(--panel);border:1px solid var(--line);
-  border-radius:16px;padding:15px;margin-top:14px;
+  border-radius:16px;padding:14px;margin-top:12px;
 }
 button {
   border:1px solid #34485a;background:var(--panel2);
-  color:white;border-radius:11px;padding:12px;
+  color:white;border-radius:11px;padding:11px;
   font-size:14px;font-weight:600;cursor:pointer;
 }
 button:active { transform:scale(.98) }
+button:disabled { opacity:.5 }
 .primary { background:var(--accent);color:#09251c;border:0 }
-.row { display:flex;align-items:center;gap:10px }
-.row>* { flex:1 }
-.file {
-  width:100%;margin:14px 0;color:var(--muted);
-}
-.song { color:var(--muted);font-size:12px;overflow-wrap:anywhere }
-.controls { display:flex;gap:8px;margin-top:10px }
-.controls button { flex:1 }
-.playback { display:flex;gap:8px;align-items:center }
-.playback button { min-width:75px }
-.time { font-size:12px;color:var(--muted);min-width:85px;text-align:center }
-input[type=range] { accent-color:var(--accent) }
-#seek { width:100%;margin:12px 0 0 }
-.tempo { font-size:44px;font-weight:800;text-align:center }
-.mark { text-align:center;color:var(--accent);font-size:15px;margin-bottom:10px }
-.tempoCtl { display:flex;align-items:center;justify-content:center;gap:18px }
-.tempoCtl button { width:58px;font-size:22px }
-.small { color:var(--muted);font-size:12px;text-align:center;margin-top:8px }
-.metro {
-  display:flex;align-items:center;justify-content:space-between;
-}
-.metro button { min-width:130px }
-.chord {
-  text-align:center;font-size:56px;font-weight:800;
-  color:var(--accent);padding:5px 0;
-}
-.chordInfo { text-align:center;color:var(--muted);font-size:12px }
 
-/* Bar-by-bar 4/4 Strip (moves as one 4-beat bar on bar transition) */
-.timelineWrap { position:relative;margin-top:12px }
+/* 4/4 Bar Strip (4 beat slots per bar, moves bar-by-bar) */
+.timelineWrap { position:relative }
 .timeline {
-  position:relative;height:96px;background:#0d151e;
+  position:relative;height:86px;background:#0d151e;
   border:1px solid #283949;border-radius:14px;
   overflow:hidden;
 }
-.track {
-  position:absolute;inset:0;overflow:hidden;
-}
+.track { position:absolute;inset:0;overflow:hidden }
 .activeBarFrame {
-  position:absolute;left:50%;top:9px;bottom:9px;width:244px;
+  position:absolute;left:50%;top:7px;bottom:7px;width:244px;
   transform:translateX(-50%);
   border:1.5px solid var(--accent);border-radius:11px;
   background:#41dfb20d;z-index:8;pointer-events:none;
 }
 .barGroup {
-  position:absolute;top:14px;bottom:14px;width:236px;
-  display:flex;gap:4px;
+  position:absolute;top:12px;bottom:12px;width:236px;
+  display:flex;gap:3px;
   transition:transform .16s cubic-bezier(.22,.8,.36,1), opacity .16s ease;
   will-change:transform;
 }
 .beatSlot {
   flex:1;
   background:#22303f;border:1px solid #324558;
-  border-radius:6px;
-  position:relative;
+  border-radius:6px;position:relative;
   display:flex;align-items:center;justify-content:center;
   overflow:hidden;
   transition:background .07s ease, border-color .07s ease;
 }
-.beatSlot:first-child {
-  border-top-left-radius:10px;border-bottom-left-radius:10px;
-}
-.beatSlot:last-child {
-  border-top-right-radius:10px;border-bottom-right-radius:10px;
-}
+.beatSlot:first-child { border-top-left-radius:10px;border-bottom-left-radius:10px }
+.beatSlot:last-child { border-top-right-radius:10px;border-bottom-right-radius:10px }
 .beatSlot.currentBeat {
   background:#9fb2c4;border-color:#e2eef9;
 }
 .beatSlot.currentBeat.hasRoot {
   border-left:3px solid var(--accent);
 }
-.beatSlot.currentBeat .slotChord {
-  color:#08131d;
-}
-.beatSlot.currentBeat .slotNum {
-  color:#25384b;
-}
+.beatSlot.currentBeat .slotChord { color:#08131d }
+.beatSlot.currentBeat .slotNum { color:#25384b }
 .slotChord {
-  font-size:18px;font-weight:800;line-height:1;
+  font-size:17px;font-weight:800;line-height:1;
   color:#eaf1f8;letter-spacing:-0.3px;
 }
 .slotNum {
   position:absolute;bottom:4px;right:6px;
   font-size:10px;font-weight:700;color:#7e95ab;
 }
-.timelineFooter {
+.stripMeta {
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  margin-top:8px;font-size:12px;color:var(--muted);
+}
+.rootReadout {
+  display:flex;align-items:baseline;gap:8px;
+}
+.rootBig {
+  font-size:26px;font-weight:800;color:var(--accent);line-height:1;
+}
+
+/* Transport & Scrubber */
+input[type=range] { accent-color:var(--accent);width:100%;margin:6px 0 8px }
+.timeRow {
   display:flex;justify-content:space-between;
-  color:var(--muted);font-size:11px;margin-top:7px;
+  font-size:12px;color:var(--muted);margin-bottom:8px;
 }
-.legend {
-  color:var(--muted);font-size:11px;
-  display:flex;gap:14px;margin-top:10px;flex-wrap:wrap;
+.transport {
+  display:grid;grid-template-columns:repeat(4,1fr);gap:8px;
 }
-.dot { width:8px;height:8px;display:inline-block;border-radius:50%;background:var(--accent);margin-right:4px }
-.status { font-size:12px;color:var(--muted);margin-top:9px }
-.sectionTitle { font-weight:700;margin-bottom:10px }
+.transport button {
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  font-size:16px;padding:11px 8px;
+}
+
+/* Tempo & Metronome Row */
+.toolGrid {
+  display:grid;grid-template-columns:1.35fr 1fr;gap:10px;
+}
+.toolBox {
+  background:var(--panel2);border:1px solid #2b3d4f;
+  border-radius:12px;padding:11px;
+}
+.toolHead {
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:12px;color:var(--muted);margin-bottom:6px;
+}
+.tempoMain {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.tempoMain button {
+  width:44px;height:44px;padding:0;font-size:20px;border-radius:10px;
+}
+.tempoNum { text-align:center;flex:1 }
+.tempoNum strong { font-size:26px;font-weight:800;display:block;line-height:1.1 }
+.tempoNum span { font-size:11px;color:var(--accent) }
+.metroBtn {
+  width:100%;margin-top:4px;padding:10px;font-size:13px;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.metroBtn.on {
+  background:var(--accent);color:#09251c;border:0;
+}
+
+/* Bottom Stats & Status */
 .analysis {
   display:grid;grid-template-columns:1fr 1fr;gap:10px;
 }
 .stat {
-  background:var(--panel2);padding:12px;border-radius:10px;
+  background:var(--panel2);padding:11px 12px;border-radius:10px;
 }
 .stat label { color:var(--muted);font-size:11px;display:block }
-.stat strong { font-size:20px;display:block;margin-top:3px }
-button:disabled { opacity:.5 }
+.stat strong { font-size:19px;display:block;margin-top:2px }
+.status { font-size:12px;color:var(--muted);margin-top:9px }
+
 @media(max-width:440px) {
   .activeBarFrame, .barGroup { width:212px }
   .slotChord { font-size:15px }
+  .toolGrid { grid-template-columns:1fr }
 }
 @media(max-width:380px) {
   .app { padding:10px }
   .panel { padding:12px }
-  .chord { font-size:48px }
   .activeBarFrame, .barGroup { width:192px }
 }
 </style>
 </head>
 <body>
 <div class="app">
-  <h1>🎵 BFBC MUSIC ANALYZER</h1>
-  <div class="subtitle">4-beat bars (1-2-3-4) • Root-anchored beat start • Tempo</div>
-
-  <div class="panel">
-    <b>Music File</b>
-    <input class="file" type="file" id="file" accept="audio/*">
-    <div class="song" id="song">No song loaded</div>
-
-    <div class="controls">
-      <button class="primary" id="play">▶ Play</button>
-      <button id="stop">■ Stop</button>
+  <!-- Top Bar -->
+  <div class="topbar">
+    <div class="topLeft">
+      <div class="iconBadge" title="4/4 Analyzer">🎼</div>
+      <div class="titleWrap">
+        <h1>BFBC MUSIC ANALYZER</h1>
+        <div class="song" id="song">Tap 📂 to load an audio track</div>
+      </div>
     </div>
-
-    <audio id="audio" preload="auto"></audio>
-    <input type="range" id="seek" min="0" max="1000" value="0">
-
-    <div class="playback">
-      <span class="time" id="current">0:00</span>
-      <span style="flex:1"></span>
-      <span class="time" id="total">0:00</span>
+    <div class="topRight">
+      <label class="fileBtn" title="Load Music File">
+        📂
+        <input type="file" id="file" accept="audio/*">
+      </label>
     </div>
   </div>
 
+  <!-- 4/4 Bar Strip & Root Chord Readout -->
   <div class="panel">
-    <div class="sectionTitle">Tempo</div>
-    <div class="tempo" id="bpm">120</div>
-    <div class="mark" id="mark">Moderato</div>
-
-    <div class="tempoCtl">
-      <button id="minus">−</button>
-      <span class="small">Song speed</span>
-      <button id="plus">+</button>
-    </div>
-    <div class="small" id="speed">100% playback speed</div>
-    <div class="status" id="bpmStatus">Load a song to analyze tempo.</div>
-  </div>
-
-  <div class="panel">
-    <div class="metro">
-      <b>Metronome</b>
-      <button id="metro">Metronome OFF</button>
-    </div>
-    <div class="small">1 tick = 1 beat (1–4 per bar) • Beat 1 accent</div>
-  </div>
-
-  <div class="panel">
-    <div class="sectionTitle">Root Chord Detection</div>
-    <div class="chord" id="chord">—</div>
-    <div class="chordInfo" id="chordInfo">Waiting for root chord</div>
-  </div>
-
-  <div class="panel">
-    <div class="sectionTitle">4/4 Bar Grid</div>
     <div class="timelineWrap">
       <div class="timeline" id="timeline">
         <div class="track" id="track"></div>
         <div class="activeBarFrame"></div>
       </div>
     </div>
-    <div class="timelineFooter">
-      <span>← Previous bar</span>
-      <span>Active bar (1 → 2 → 3 → 4)</span>
-      <span>Next bar →</span>
-    </div>
-    <div class="legend">
-      <span><i class="dot"></i> Each bar holds 4 beat slots and shifts as a unit after beat 4 • Roots mainly on beats 1 &amp; 4</span>
+    <div class="stripMeta">
+      <div class="rootReadout">
+        <span class="rootBig" id="chord">—</span>
+        <span id="chordInfo">Waiting for root chord</span>
+      </div>
+      <span id="speed">100%</span>
     </div>
     <div class="status" id="timelineStatus">
-      Beat 1 locks on root chord, counts 1–2–3–4 in place, then shifts the bar left for the next 1–2–3–4.
+      4 beat slots per bar • Steps bar-by-bar after beat 4 • Anchors on root chord.
     </div>
   </div>
 
+  <!-- Transport & Scrubber -->
   <div class="panel">
-    <div class="sectionTitle">Analysis</div>
+    <input type="range" id="seek" min="0" max="1000" value="0">
+    <div class="timeRow">
+      <span id="current">0:00</span>
+      <span id="total">0:00</span>
+    </div>
+    <div class="transport">
+      <button id="rew" title="Back 5s">⏮</button>
+      <button class="primary" id="play" title="Play / Pause">▶</button>
+      <button id="stop" title="Stop">⏹</button>
+      <button id="fwd" title="Forward 5s">⏭</button>
+    </div>
+  </div>
+
+  <!-- Tempo & Metronome Controls -->
+  <div class="panel">
+    <div class="toolGrid">
+      <div class="toolBox">
+        <div class="toolHead">
+          <span>🎚️ Tempo</span>
+          <span id="bpmStatus">Ready</span>
+        </div>
+        <div class="tempoMain">
+          <button id="minus" title="Slower">−</button>
+          <div class="tempoNum">
+            <strong id="bpm">120</strong>
+            <span id="mark">Moderato</span>
+          </div>
+          <button id="plus" title="Faster">+</button>
+        </div>
+      </div>
+
+      <div class="toolBox">
+        <div class="toolHead">
+          <span>🥁 Metronome</span>
+          <span>1–4 (1 accent)</span>
+        </div>
+        <button class="metroBtn" id="metro">🥁 Metro OFF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Analysis Readout -->
+  <div class="panel">
     <div class="analysis">
       <div class="stat">
-        <label>Detected BPM</label>
+        <label>🎵 Detected BPM</label>
         <strong id="detected">—</strong>
       </div>
       <div class="stat">
-        <label>Beat (4/4)</label>
+        <label>🕒 Beat (4/4)</label>
         <strong id="beatNow">—</strong>
       </div>
     </div>
     <div class="status" id="analysisStatus">
-      BPM detection uses peak-refined onset intervals and phase alignment.
+      Peak-refined onset tempo + root-anchored 4/4 bar grid.
     </div>
   </div>
+
+  <audio id="audio" preload="auto"></audio>
 </div>
 
 <script>
@@ -261,7 +309,7 @@ let chordTimer = null, renderTimer = null;
 
 // Root-only state
 let activeRoot = '';
-let beatRoots = new Map(); // absolute beat index -> root note name
+let beatRoots = new Map();
 let candidateRoot = '';
 let candidateCount = 0;
 
@@ -293,7 +341,7 @@ function tempoName(v) {
 function updateTempoUI() {
   $('bpm').textContent = Math.round(bpm);
   $('mark').textContent = tempoName(bpm);
-  $('speed').textContent = Math.round(playbackRate*100)+'% playback speed';
+  $('speed').textContent = Math.round(playbackRate*100)+'%';
 }
 
 function ensureAudioContext() {
@@ -321,7 +369,7 @@ fileInput.onchange = async () => {
   $('song').textContent = f.name;
   $('chord').textContent = '—';
   $('chordInfo').textContent = 'Analyzing audio…';
-  $('bpmStatus').textContent = 'Analyzing beat structure…';
+  $('bpmStatus').textContent = 'Analyzing…';
   $('detected').textContent = '…';
   $('beatNow').textContent = '—';
 
@@ -343,17 +391,17 @@ fileInput.onchange = async () => {
       bpm = result.bpm;
       beatOrigin = result.phase || 0;
       $('detected').textContent = result.bpm;
-      $('bpmStatus').textContent =
-        'Estimated tempo: '+result.bpm+' BPM • '+tempoName(result.bpm);
+      $('bpmStatus').textContent = result.bpm + ' BPM';
       $('analysisStatus').textContent =
         'Beat period: '+(60/result.bpm).toFixed(4)+'s • Peak-aligned 4/4 grid';
     } else {
-      $('bpmStatus').textContent = 'Could not confidently estimate tempo. Defaulting to 120 BPM.';
+      $('bpmStatus').textContent = '120 default';
       originalBpm = bpm = 120;
       $('detected').textContent = '120 (default)';
     }
   } catch(e) {
-    $('bpmStatus').textContent = 'Analysis failed: '+e.message;
+    $('bpmStatus').textContent = 'Error';
+    $('analysisStatus').textContent = 'Analysis failed: '+e.message;
   }
   updateTempoUI();
   renderTimeline();
@@ -367,14 +415,14 @@ $('play').onclick = async () => {
   if(audio.paused) {
     try {
       await audio.play();
-      $('play').textContent = '⏸ Pause';
+      $('play').textContent = '⏸';
       startLiveAnalysis();
     } catch(e) {
       alert('Could not play audio.');
     }
   } else {
     audio.pause();
-    $('play').textContent = '▶ Play';
+    $('play').textContent = '▶';
     stopLiveAnalysis();
     renderTimeline();
   }
@@ -391,13 +439,28 @@ $('stop').onclick = () => {
   beatRoots.clear();
   $('chord').textContent = '—';
   $('chordInfo').textContent = 'Waiting for root chord';
-  $('play').textContent = '▶ Play';
+  $('play').textContent = '▶';
   stopLiveAnalysis();
   renderTimeline();
 };
 
+$('rew').onclick = () => {
+  if(!loaded) return;
+  audio.currentTime = Math.max(0, audio.currentTime - 5);
+  lastMetroBeatIndex = null;
+  renderTimeline();
+};
+
+$('fwd').onclick = () => {
+  if(!loaded) return;
+  const maxT = Number.isFinite(audio.duration) ? audio.duration : audio.currentTime + 5;
+  audio.currentTime = Math.min(maxT, audio.currentTime + 5);
+  lastMetroBeatIndex = null;
+  renderTimeline();
+};
+
 audio.onended = () => {
-  $('play').textContent = '▶ Play';
+  $('play').textContent = '▶';
   stopLiveAnalysis();
   renderTimeline();
 };
@@ -416,7 +479,8 @@ function adjustTempo(delta) {
 
 $('metro').onclick = async () => {
   metroOn = !metroOn;
-  $('metro').textContent = metroOn ? 'Metronome ON' : 'Metronome OFF';
+  $('metro').textContent = metroOn ? '🥁 Metro ON' : '🥁 Metro OFF';
+  $('metro').classList.toggle('on', metroOn);
   lastMetroBeatIndex = null;
   ensureAudioContext();
   if(ctx.state==='suspended') await ctx.resume();
@@ -463,14 +527,13 @@ function click(accent) {
 function analyzeBpm(buffer) {
   const sr = buffer.sampleRate;
   const length = buffer.length;
-  const hop = 256; // higher time resolution (~5.8ms at 44.1kHz)
+  const hop = 256;
   const mono = new Float32Array(length);
   for(let c=0;c<buffer.numberOfChannels;c++) {
     const data = buffer.getChannelData(c);
     for(let i=0;i<length;i++) mono[i] += data[i]/buffer.numberOfChannels;
   }
 
-  // Band-accentuated energy envelope (emphasizes kick/percussion/bass transients)
   const envelope = [];
   for(let i=0;i<length-hop;i+=hop) {
     let sum = 0;
@@ -482,7 +545,6 @@ function analyzeBpm(buffer) {
   }
   if(envelope.length<120) return null;
 
-  // Spectral/energy flux with adaptive mean subtraction
   const novelty = new Float32Array(envelope.length);
   let meanEnv = 0;
   for(let i=0;i<envelope.length;i++) meanEnv += envelope[i];
@@ -504,7 +566,6 @@ function analyzeBpm(buffer) {
   const minLag = Math.floor(frameRate*60/maxBpm);
   const maxLag = Math.ceil(frameRate*60/minBpm);
 
-  // Autocorrelation with slight preference for clean mid-tempo beats (80-150 BPM)
   const lagScores = new Map();
   let bestLag = minLag, bestScore = -Infinity;
   for(let lag=minLag;lag<=maxLag;lag++) {
@@ -523,7 +584,6 @@ function analyzeBpm(buffer) {
   }
   if(bestScore <= 0) return null;
 
-  // Sub-lag parabolic interpolation for higher tempo precision
   const prevScore = lagScores.get(bestLag - 1) ?? bestScore;
   const nextScore = lagScores.get(bestLag + 1) ?? bestScore;
   const denom = (prevScore - 2*bestScore + nextScore);
@@ -535,7 +595,6 @@ function analyzeBpm(buffer) {
   while(estimate > 175) estimate /= 2;
   const finalBpm = Math.round(estimate);
 
-  // Find onset peaks and align beatOrigin to the strongest onset cluster
   const peaks = [];
   for(let i=2;i<smooth.length-2;i++) {
     if(smooth[i] > smooth[i-1] && smooth[i] >= smooth[i+1] && smooth[i] > meanEnv * 0.35) {
@@ -554,7 +613,6 @@ function analyzeBpm(buffer) {
       if(pk.time > 12) break;
       const dist = Math.abs(((pk.time - phase) % beatSec + beatSec) % beatSec);
       const err = Math.min(dist, beatSec - dist);
-      // Gaussian-like precision window (~35ms)
       sc += pk.weight * Math.exp(-(err * err) / (2 * 0.035 * 0.035));
     }
     if(sc > bestPhaseScore) {
@@ -571,7 +629,7 @@ function getBeatPosition(t) {
   const exactBeat = (t - beatOrigin) / beatSec;
   const absBeat = Math.floor(exactBeat);
   const fracBeat = exactBeat - absBeat;
-  const beatInBar = ((absBeat % 4) + 4) % 4; // 0..3 (Beats 1..4)
+  const beatInBar = ((absBeat % 4) + 4) % 4;
   const barIndex = Math.floor(absBeat / 4);
   return {exactBeat, absBeat, fracBeat, beatInBar, barIndex};
 }
@@ -634,7 +692,6 @@ function startLiveAnalysis() {
     const detected = detectRootChord();
     if(!detected || !detected.hasHarmonicBody) return;
 
-    // Anchor Beat 1 when a clear root chord arrives if intro notes came first
     if(!rootAnchored) {
       if(detected.clarity >= 0.09) {
         if(detected.root === candidateRoot) candidateCount++;
@@ -649,7 +706,7 @@ function startLiveAnalysis() {
           beatRoots.set(0, activeRoot);
           $('chord').textContent = activeRoot;
           $('chordInfo').textContent =
-            'Beat 1 anchored on root ' + activeRoot + ' (' + timeText(audio.currentTime) + ')';
+            'Beat 1 anchored on ' + activeRoot + ' (' + timeText(audio.currentTime) + ')';
         }
       }
       return;
@@ -658,7 +715,6 @@ function startLiveAnalysis() {
     const pos = getBeatPosition(audio.currentTime);
     const isBeat1Or4 = pos.beatInBar === 0 || pos.beatInBar === 3;
 
-    // Root chords mostly appear on beat 1 and beat 4
     const requiredClarity = isBeat1Or4 ? 0.05 : 0.18;
     const requiredMatches = isBeat1Or4 ? 1 : 3;
 
@@ -674,7 +730,7 @@ function startLiveAnalysis() {
           'Root on Beat ' + (pos.beatInBar + 1) + ' • ' + timeText(audio.currentTime);
       } else if(activeRoot) {
         $('chordInfo').textContent =
-          'Root ' + activeRoot + ' • Beat ' + (pos.beatInBar + 1) + ' / 4';
+          'Root ' + activeRoot + ' • Beat ' + (pos.beatInBar + 1) + '/4';
       }
     }
   }, 100);
@@ -689,7 +745,7 @@ function stopLiveAnalysis() {
   renderTimer = null;
 }
 
-/* ===== BAR-BY-BAR 4/4 RENDERER (MOVES AS ONE UNIT AFTER BEAT 4) ===== */
+/* ===== BAR-BY-BAR 4/4 RENDERER ===== */
 
 function renderTimeline() {
   const track = $('track');
@@ -706,14 +762,11 @@ function renderTimeline() {
   const pos = getBeatPosition(now);
   const currentBar = pos.barIndex;
 
-  // Step/slide as a whole bar during the final 18% of beat 4 so the next bar
-  // arrives cleanly in place for beat 1 of the next bar.
   let stepProgress = 0;
   if(now > 0 && pos.beatInBar === 3 && pos.fracBeat > 0.82) {
     stepProgress = (pos.fracBeat - 0.82) / 0.18;
   }
 
-  // Render current bar plus immediate neighbors (-1, 0, +1)
   const barsToShow = [currentBar - 1, currentBar, currentBar + 1];
   track.innerHTML = '';
 
@@ -784,8 +837,9 @@ function stopEverything() {
   stopLiveAnalysis();
   stopMetronome();
   metroOn = false;
-  $('metro').textContent = 'Metronome OFF';
-  $('play').textContent = '▶ Play';
+  $('metro').textContent = '🥁 Metro OFF';
+  $('metro').classList.remove('on');
+  $('play').textContent = '▶';
 }
 
 window.addEventListener('resize', renderTimeline);
