@@ -193,7 +193,7 @@ input[type=range] { accent-color:var(--accent);width:100%;margin:6px 0 8px }
 <div class="app">
   <div class="topbar">
     <div class="topLeft">
-      <div class="iconBadge" title="4/4 Analyzer">🎼</div>
+      <div class="iconBadge" title="4/4 Auto Analyzer">🎼</div>
       <div class="titleWrap">
         <h1>BFBC MUSIC ANALYZER</h1>
         <div class="song" id="song">Tap 📂 to load an audio track</div>
@@ -217,17 +217,17 @@ input[type=range] { accent-color:var(--accent);width:100%;margin:6px 0 8px }
     <div class="stripMeta">
       <div class="rootReadout">
         <span class="rootBig" id="chord">—</span>
-        <span id="chordInfo">Pre-anchored root grid</span>
+        <span id="chordInfo">Auto-detected root chord</span>
       </div>
       <span id="speed">100%</span>
     </div>
     <div class="beatAlignRow">
-      <button id="tapBeat1" title="Anchor current time as Beat 1 and re-map chords">1️⃣ Set Beat 1 Here</button>
+      <button id="tapBeat1" title="Anchor current moment as Beat 1">1️⃣ Set Beat 1 Here</button>
       <button id="nudgeBack" title="Shift Beat 1 earlier by 40ms">◀ Earlier</button>
       <button id="nudgeFwd" title="Shift Beat 1 later by 40ms">Later ▶</button>
     </div>
     <div class="status" id="timelineStatus">
-      Pre-analyzes beat &amp; root chords before playback • Steps bar-by-bar after beat 4.
+      Auto-analyzes beat &amp; root chords before playback • Steps bar-by-bar after beat 4.
     </div>
   </div>
 
@@ -284,7 +284,7 @@ input[type=range] { accent-color:var(--accent);width:100%;margin:6px 0 8px }
       </div>
     </div>
     <div class="status" id="analysisStatus">
-      Full-track beat &amp; root-chord pre-arrangement before playback.
+      Full-track beat &amp; root-chord auto-detection before playback.
     </div>
   </div>
 
@@ -307,7 +307,7 @@ let metroOn = false, metroTimer = null;
 let lastMetroBeatIndex = null;
 let renderTimer = null;
 
-// Pre-analyzed root map: beatIndex -> root note string (e.g. 'A', 'D', 'G#')
+// Auto-detected root map: beatIndex -> root note name
 let beatRootMap = new Map();
 let activeRoot = '';
 
@@ -350,7 +350,7 @@ function ensureAudioContext() {
   return ctx;
 }
 
-/* ===== PRE-ANALYSIS: BEAT GRID + ROOT CHORDS BEFORE PLAYBACK ===== */
+/* ===== AUTO BEAT & ROOT CHORD PRE-ANALYSIS ===== */
 
 function mixToMono(buffer) {
   const len = buffer.length;
@@ -453,20 +453,31 @@ function analyzeBeatGrid(buffer, mono) {
     }
   }
 
-  // Also check if the first strong harmonic/bass onset appears slightly after bestPhase
-  // and snap phase to the first strong onset peak if earlier phase has low energy.
   if(peaks.length > 0) {
     const firstStrong = peaks.find(pk => pk.weight > meanEnv * 1.15);
     if(firstStrong && firstStrong.time < beatSec * 4) {
-      const modTime = ((firstStrong.time % beatSec) + beatSec) % beatSec;
-      bestPhase = modTime;
+      bestPhase = ((firstStrong.time % beatSec) + beatSec) % beatSec;
     }
   }
 
   return {bpm: finalBpm, phase: bestPhase};
 }
 
-// Compute root-note energy around a given timestamp from decoded PCM
+function goertzelMag(samples, offset, count, sampleRate, targetFreq) {
+  const k = Math.round((count * targetFreq) / sampleRate);
+  const w = (2 * Math.PI * k) / count;
+  const coeff = 2 * Math.cos(w);
+  let s0 = 0, s1 = 0, s2 = 0;
+  for(let i=0;i<count;i++) {
+    s0 = samples[offset + i] + coeff * s1 - s2;
+    s2 = s1;
+    s1 = s0;
+  }
+  const power = s1 * s1 + s2 * s2 - coeff * s1 * s2;
+  return Math.sqrt(Math.max(0, power)) / count;
+}
+
+// Low-register root detector (55 Hz - 260 Hz, A1 to C4) to emphasize bass/root over melody/vocals
 function sampleRootAtTime(mono, sr, centerTime) {
   const winSize = 4096;
   const startIdx = Math.max(0, Math.min(mono.length - winSize, Math.floor(centerTime * sr) - winSize / 2));
@@ -475,27 +486,21 @@ function sampleRootAtTime(mono, sr, centerTime) {
   const rootEnergy = new Float64Array(12);
   let totalAmp = 0;
 
-  // Goertzel-like scan over root frequencies (55 Hz - 440 Hz, C1/A1 up to A4)
-  // Using fundamental + 2nd harmonic (octave) + 5th harmonic to isolate root note
-  const minMidi = 36; // C2 (~65.4 Hz)
-  const maxMidi = 67; // G4 (~392 Hz)
-
-  for(let m=minMidi;m<=maxMidi;m++) {
+  // Midi 33 (A1 ~55Hz) up to Midi 60 (C4 ~261.6Hz)
+  for(let m=33;m<=60;m++) {
     const f0 = 440 * Math.pow(2, (m - 69) / 12);
     const pc = ((m % 12) + 12) % 12;
 
-    // Fundamental + octave weight
     const e0 = goertzelMag(mono, startIdx, winSize, sr, f0);
     const e1 = goertzelMag(mono, startIdx, winSize, sr, f0 * 2);
-    const e5 = goertzelMag(mono, startIdx, winSize, sr, f0 * 1.4983); // fifth
+    const e5 = goertzelMag(mono, startIdx, winSize, sr, f0 * 1.4983);
 
-    const bassWeight = f0 < 190 ? 1.85 : 1.0;
-    const score = (e0 * 1.35 + e1 * 0.75 + e5 * 0.3) * bassWeight;
-    rootEnergy[pc] += score;
-    totalAmp += e0 + e1;
+    const lowWeight = f0 < 140 ? 2.2 : 1.1;
+    rootEnergy[pc] += (e0 * 1.5 + e1 * 0.7 + e5 * 0.25) * lowWeight;
+    totalAmp += e0;
   }
 
-  if(totalAmp < 0.02) return null;
+  if(totalAmp < 0.015) return null;
 
   let bestPc = 0, bestVal = -Infinity, secondVal = -Infinity;
   for(let pc=0;pc<12;pc++) {
@@ -516,22 +521,7 @@ function sampleRootAtTime(mono, sr, centerTime) {
   };
 }
 
-function goertzelMag(samples, offset, count, sampleRate, targetFreq) {
-  const k = Math.round((count * targetFreq) / sampleRate);
-  const w = (2 * Math.PI * k) / count;
-  const coeff = 2 * Math.cos(w);
-  let s0 = 0, s1 = 0, s2 = 0;
-  for(let i=0;i<count;i++) {
-    s0 = samples[offset + i] + coeff * s1 - s2;
-    s2 = s1;
-    s1 = s0;
-  }
-  const power = s1 * s1 + s2 * s2 - coeff * s1 * s2;
-  return Math.sqrt(Math.max(0, power)) / count;
-}
-
-// Pre-arrange root chords across all beats of the song before playback
-function preArrangeChords(buffer, beatSec, originSec) {
+function autoArrangeRoots(buffer, beatSec, originSec) {
   beatRootMap.clear();
   if(!buffer) return;
 
@@ -539,48 +529,45 @@ function preArrangeChords(buffer, beatSec, originSec) {
   const sr = buffer.sampleRate;
   const totalBeats = Math.floor((buffer.duration - originSec) / beatSec);
 
-  let currentLockedRoot = '';
+  let currentRoot = '';
   let candidate = '';
   let candCount = 0;
 
   for(let b=0;b<totalBeats;b++) {
     const beatTime = originSec + b * beatSec;
-    const beatInBar = ((b % 4) + 4) % 4; // 0=Beat 1, 1=Beat 2, 2=Beat 3, 3=Beat 4
+    const beatInBar = ((b % 4) + 4) % 4;
     const isBeat1Or4 = (beatInBar === 0 || beatInBar === 3);
 
     const sample = sampleRootAtTime(mono, sr, beatTime + 0.02);
     if(!sample) {
-      if(b === 0 && currentLockedRoot) beatRootMap.set(0, currentLockedRoot);
+      if(b === 0 && currentRoot) beatRootMap.set(0, currentRoot);
       continue;
     }
 
-    // Root chords mostly appear on beats 1 and 4; beats 2 & 3 require much stronger shift evidence
-    const minClarity = (b === 0) ? 0.06 : (isBeat1Or4 ? 0.08 : 0.22);
+    // Root chords appear mostly on beat 1 and beat 4; beats 2 & 3 require high clarity
+    const minClarity = (b === 0) ? 0.08 : (isBeat1Or4 ? 0.11 : 0.26);
     const neededMatches = (b === 0 || isBeat1Or4) ? 1 : 2;
 
     if(sample.clarity >= minClarity) {
       if(sample.root === candidate) candCount++;
       else { candidate = sample.root; candCount = 1; }
 
-      if(candCount >= neededMatches && sample.root !== currentLockedRoot) {
-        currentLockedRoot = sample.root;
-        beatRootMap.set(b, currentLockedRoot);
-      } else if(b === 0 && !currentLockedRoot) {
-        currentLockedRoot = sample.root;
-        beatRootMap.set(0, currentLockedRoot);
+      if(candCount >= neededMatches && sample.root !== currentRoot) {
+        currentRoot = sample.root;
+        beatRootMap.set(b, currentRoot);
+      } else if(b === 0 && !currentRoot) {
+        currentRoot = sample.root;
+        beatRootMap.set(0, currentRoot);
       }
     }
   }
 }
 
-function anchorBeat1At(newOrigin, keepRootAtBeat0) {
+function reanchorBeat1(newOrigin) {
   beatOrigin = Math.max(0, newOrigin);
   lastMetroBeatIndex = null;
   if(audioBuffer) {
-    preArrangeChords(audioBuffer, 60 / originalBpm, beatOrigin);
-    if(keepRootAtBeat0) {
-      beatRootMap.set(0, keepRootAtBeat0);
-    }
+    autoArrangeRoots(audioBuffer, 60 / originalBpm, beatOrigin);
   }
   syncActiveRootToTime(audio.currentTime || 0);
   renderTimeline();
@@ -601,11 +588,11 @@ function syncActiveRootToTime(t) {
   activeRoot = found || '';
   $('chord').textContent = activeRoot || '—';
   $('chordInfo').textContent = activeRoot
-    ? 'Anchored Root ' + activeRoot + ' • Beat ' + (pos.beatInBar + 1) + '/4'
-    : 'No root chord in range';
+    ? 'Auto Root ' + activeRoot + ' • Beat ' + (pos.beatInBar + 1) + '/4'
+    : 'Detecting root…';
 }
 
-/* ===== FILE LOAD & PRE-ARRANGE ===== */
+/* ===== FILE LOAD & AUTO PRE-ANALYSIS ===== */
 
 fileInput.onchange = async () => {
   const f = fileInput.files[0];
@@ -619,11 +606,11 @@ fileInput.onchange = async () => {
 
   $('song').textContent = f.name;
   $('chord').textContent = '—';
-  $('chordInfo').textContent = 'Pre-arranging beats & chords…';
+  $('chordInfo').textContent = 'Auto-analyzing beats & roots…';
   $('bpmStatus').textContent = 'Scanning…';
   $('detected').textContent = '…';
   $('beatNow').textContent = '—';
-  $('timelineStatus').textContent = 'Analyzing full track before playback…';
+  $('timelineStatus').textContent = 'Auto-arranging beat & root chords before playback…';
 
   beatRootMap.clear();
   activeRoot = '';
@@ -650,16 +637,16 @@ fileInput.onchange = async () => {
       $('bpmStatus').textContent = '120 default';
     }
 
-    preArrangeChords(audioBuffer, 60 / originalBpm, beatOrigin);
+    autoArrangeRoots(audioBuffer, 60 / originalBpm, beatOrigin);
     syncActiveRootToTime(0);
 
     $('analysisStatus').textContent =
-      'Pre-arranged ' + beatRootMap.size + ' root anchors • Beat 1 at ' + beatOrigin.toFixed(2) + 's';
+      'Auto-detected ' + beatRootMap.size + ' root points • Beat 1 at ' + beatOrigin.toFixed(2) + 's';
     $('timelineStatus').textContent =
-      'Beat & root chords pre-anchored before playback • Steps bar-by-bar after beat 4.';
+      'Auto-arranged 4/4 bars • Steps bar-by-bar after beat 4.';
   } catch(e) {
     $('bpmStatus').textContent = 'Error';
-    $('analysisStatus').textContent = 'Pre-analysis failed: ' + e.message;
+    $('analysisStatus').textContent = 'Auto-analysis failed: ' + e.message;
   }
 
   updateTempoUI();
@@ -668,17 +655,17 @@ fileInput.onchange = async () => {
 
 $('tapBeat1').onclick = () => {
   if(!loaded) return;
-  anchorBeat1At(audio.currentTime, activeRoot || null);
+  reanchorBeat1(audio.currentTime);
 };
 
 $('nudgeBack').onclick = () => {
   if(!loaded) return;
-  anchorBeat1At(beatOrigin - 0.04, activeRoot || null);
+  reanchorBeat1(beatOrigin - 0.04);
 };
 
 $('nudgeFwd').onclick = () => {
   if(!loaded) return;
-  anchorBeat1At(beatOrigin + 0.04, activeRoot || null);
+  reanchorBeat1(beatOrigin + 0.04);
 };
 
 /* ===== PLAYBACK & METRONOME ===== */
@@ -816,8 +803,6 @@ function stopTimelineLoop() {
   if(renderTimer) clearInterval(renderTimer);
   renderTimer = null;
 }
-
-/* ===== BAR-BY-BAR 4/4 RENDERER ===== */
 
 function renderTimeline() {
   const track = $('track');
