@@ -61,10 +61,10 @@ input[type=range] { accent-color:var(--accent) }
 }
 .chordInfo { text-align:center;color:var(--muted);font-size:12px }
 
-/* Moises-style 4/4 Bar Strip: 4 small beat bars inside each measure */
+/* Bar-by-bar 4/4 Strip (moves as one 4-beat bar on bar transition) */
 .timelineWrap { position:relative;margin-top:12px }
 .timeline {
-  position:relative;height:94px;background:#0d151e;
+  position:relative;height:96px;background:#0d151e;
   border:1px solid #283949;border-radius:14px;
   overflow:hidden;
 }
@@ -72,14 +72,16 @@ input[type=range] { accent-color:var(--accent) }
   position:absolute;inset:0;overflow:hidden;
 }
 .activeBarFrame {
-  position:absolute;left:50%;top:9px;bottom:9px;width:236px;
+  position:absolute;left:50%;top:9px;bottom:9px;width:244px;
   transform:translateX(-50%);
   border:1.5px solid var(--accent);border-radius:11px;
   background:#41dfb20d;z-index:8;pointer-events:none;
 }
 .barGroup {
-  position:absolute;top:14px;bottom:14px;width:228px;
-  display:flex;gap:3px;
+  position:absolute;top:14px;bottom:14px;width:236px;
+  display:flex;gap:4px;
+  transition:transform .16s cubic-bezier(.22,.8,.36,1), opacity .16s ease;
+  will-change:transform;
 }
 .beatSlot {
   flex:1;
@@ -88,6 +90,7 @@ input[type=range] { accent-color:var(--accent) }
   position:relative;
   display:flex;align-items:center;justify-content:center;
   overflow:hidden;
+  transition:background .07s ease, border-color .07s ease;
 }
 .beatSlot:first-child {
   border-top-left-radius:10px;border-bottom-left-radius:10px;
@@ -136,21 +139,21 @@ input[type=range] { accent-color:var(--accent) }
 .stat strong { font-size:20px;display:block;margin-top:3px }
 button:disabled { opacity:.5 }
 @media(max-width:440px) {
-  .activeBarFrame, .barGroup { width:204px }
+  .activeBarFrame, .barGroup { width:212px }
   .slotChord { font-size:15px }
 }
 @media(max-width:380px) {
   .app { padding:10px }
   .panel { padding:12px }
   .chord { font-size:48px }
-  .activeBarFrame, .barGroup { width:188px }
+  .activeBarFrame, .barGroup { width:192px }
 }
 </style>
 </head>
 <body>
 <div class="app">
   <h1>🎵 BFBC MUSIC ANALYZER</h1>
-  <div class="subtitle">4 beats per bar • Root-anchored beat start • Tempo</div>
+  <div class="subtitle">4-beat bars (1-2-3-4) • Root-anchored beat start • Tempo</div>
 
   <div class="panel">
     <b>Music File</b>
@@ -191,7 +194,7 @@ button:disabled { opacity:.5 }
       <b>Metronome</b>
       <button id="metro">Metronome OFF</button>
     </div>
-    <div class="small">1 tick = 1 beat slot (1–4 per bar) • Beat 1 accent</div>
+    <div class="small">1 tick = 1 beat (1–4 per bar) • Beat 1 accent</div>
   </div>
 
   <div class="panel">
@@ -209,15 +212,15 @@ button:disabled { opacity:.5 }
       </div>
     </div>
     <div class="timelineFooter">
-      <span>← Past bars</span>
-      <span>Current bar (1–4)</span>
-      <span>Next bars →</span>
+      <span>← Previous bar</span>
+      <span>Active bar (1 → 2 → 3 → 4)</span>
+      <span>Next bar →</span>
     </div>
     <div class="legend">
-      <span><i class="dot"></i> 4 beat bars per measure • Beat 1 anchors when root chord lands • Roots mainly on beats 1 &amp; 4</span>
+      <span><i class="dot"></i> Each bar holds 4 beat slots and shifts as a unit after beat 4 • Roots mainly on beats 1 &amp; 4</span>
     </div>
     <div class="status" id="timelineStatus">
-      Beat 1 locks when a clear root chord is detected, then advances 1–4 per bar.
+      Beat 1 locks on root chord, counts 1–2–3–4 in place, then shifts the bar left for the next 1–2–3–4.
     </div>
   </div>
 
@@ -234,7 +237,7 @@ button:disabled { opacity:.5 }
       </div>
     </div>
     <div class="status" id="analysisStatus">
-      BPM detection uses onset energy autocorrelation.
+      BPM detection uses peak-refined onset intervals and phase alignment.
     </div>
   </div>
 </div>
@@ -251,7 +254,7 @@ let ctx, analyser, source;
 let bpm = 120, originalBpm = 120;
 let playbackRate = 1;
 let beatOrigin = 0;
-let rootAnchored = false; // Beat 1 starts when a clear root chord is detected
+let rootAnchored = false;
 let metroOn = false, metroTimer = null;
 let lastMetroBeatIndex = null;
 let chordTimer = null, renderTimer = null;
@@ -343,7 +346,7 @@ fileInput.onchange = async () => {
       $('bpmStatus').textContent =
         'Estimated tempo: '+result.bpm+' BPM • '+tempoName(result.bpm);
       $('analysisStatus').textContent =
-        'Beat period: '+(60/result.bpm).toFixed(3)+'s • Beat 1 locks on root chord';
+        'Beat period: '+(60/result.bpm).toFixed(4)+'s • Peak-aligned 4/4 grid';
     } else {
       $('bpmStatus').textContent = 'Could not confidently estimate tempo. Defaulting to 120 BPM.';
       originalBpm = bpm = 120;
@@ -431,7 +434,7 @@ function restartMetronome() {
       lastMetroBeatIndex = pos.absBeat;
       click(pos.beatInBar === 0);
     }
-  }, 15);
+  }, 12);
 }
 
 function stopMetronome() {
@@ -455,68 +458,112 @@ function click(accent) {
   osc.stop(ctx.currentTime + .075);
 }
 
-/* ===== BPM / TEMPO ANALYSIS ===== */
+/* ===== PRECISION BEAT & TEMPO ANALYSIS ===== */
 
 function analyzeBpm(buffer) {
   const sr = buffer.sampleRate;
   const length = buffer.length;
-  const hop = 512;
+  const hop = 256; // higher time resolution (~5.8ms at 44.1kHz)
   const mono = new Float32Array(length);
   for(let c=0;c<buffer.numberOfChannels;c++) {
     const data = buffer.getChannelData(c);
     for(let i=0;i<length;i++) mono[i] += data[i]/buffer.numberOfChannels;
   }
 
+  // Band-accentuated energy envelope (emphasizes kick/percussion/bass transients)
   const envelope = [];
   for(let i=0;i<length-hop;i+=hop) {
     let sum = 0;
-    for(let j=0;j<hop;j+=4) {
+    for(let j=0;j<hop;j+=2) {
       const x = mono[i+j];
       sum += x*x;
     }
-    envelope.push(Math.sqrt(sum/(hop/4)));
+    envelope.push(Math.sqrt(sum/(hop/2)));
   }
-  if(envelope.length<100) return null;
+  if(envelope.length<120) return null;
 
+  // Spectral/energy flux with adaptive mean subtraction
   const novelty = new Float32Array(envelope.length);
+  let meanEnv = 0;
+  for(let i=0;i<envelope.length;i++) meanEnv += envelope[i];
+  meanEnv /= envelope.length;
+
   for(let i=1;i<envelope.length;i++) {
-    novelty[i] = Math.max(0, envelope[i] - envelope[i-1]);
+    const diff = envelope[i] - envelope[i-1];
+    const above = Math.max(0, envelope[i] - meanEnv * 0.65);
+    novelty[i] = Math.max(0, diff) * (1 + Math.min(2, above / (meanEnv + 1e-6)));
   }
 
   const smooth = new Float32Array(novelty.length);
-  for(let i=2;i<novelty.length-2;i++) {
-    smooth[i] = (novelty[i-2] + novelty[i-1] + novelty[i] + novelty[i+1] + novelty[i+2])/5;
+  for(let i=1;i<novelty.length-1;i++) {
+    smooth[i] = (novelty[i-1] + novelty[i]*2 + novelty[i+1])/4;
   }
 
   const frameRate = sr/hop;
-  const minBpm = 65, maxBpm = 180;
+  const minBpm = 68, maxBpm = 175;
   const minLag = Math.floor(frameRate*60/maxBpm);
   const maxLag = Math.ceil(frameRate*60/minBpm);
-  let scores = [];
+
+  // Autocorrelation with slight preference for clean mid-tempo beats (80-150 BPM)
+  const lagScores = new Map();
+  let bestLag = minLag, bestScore = -Infinity;
   for(let lag=minLag;lag<=maxLag;lag++) {
     let score = 0;
-    for(let i=lag;i<smooth.length;i++) score += smooth[i]*smooth[i-lag];
-    scores.push({lag, score});
+    const step = lag > 240 ? 2 : 1;
+    for(let i=lag;i<smooth.length;i+=step) score += smooth[i]*smooth[i-lag];
+    if(step > 1) score *= 2;
+    const candBpm = 60*frameRate/lag;
+    const tempoBias = (candBpm >= 80 && candBpm <= 148) ? 1.08 : 0.96;
+    const weighted = score * tempoBias;
+    lagScores.set(lag, weighted);
+    if(weighted > bestScore) {
+      bestScore = weighted;
+      bestLag = lag;
+    }
   }
-  scores.sort((a,b) => b.score - a.score);
-  if(!scores.length || !scores[0].score) return null;
+  if(bestScore <= 0) return null;
 
-  const raw = 60*frameRate/scores[0].lag;
-  let estimate = raw;
-  while(estimate<70) estimate *= 2;
-  while(estimate>175) estimate /= 2;
-  estimate = Math.round(estimate);
+  // Sub-lag parabolic interpolation for higher tempo precision
+  const prevScore = lagScores.get(bestLag - 1) ?? bestScore;
+  const nextScore = lagScores.get(bestLag + 1) ?? bestScore;
+  const denom = (prevScore - 2*bestScore + nextScore);
+  const delta = denom !== 0 ? 0.5 * (prevScore - nextScore) / denom : 0;
+  const refinedLag = Math.max(1, bestLag + Math.max(-0.5, Math.min(0.5, delta)));
 
-  const lag = 60*frameRate/estimate;
-  const period = Math.max(1, Math.round(lag));
-  const maxPhase = Math.min(period, Math.floor(frameRate*8));
+  let estimate = 60 * frameRate / refinedLag;
+  while(estimate < 70) estimate *= 2;
+  while(estimate > 175) estimate /= 2;
+  const finalBpm = Math.round(estimate);
+
+  // Find onset peaks and align beatOrigin to the strongest onset cluster
+  const peaks = [];
+  for(let i=2;i<smooth.length-2;i++) {
+    if(smooth[i] > smooth[i-1] && smooth[i] >= smooth[i+1] && smooth[i] > meanEnv * 0.35) {
+      peaks.push({time: i / frameRate, weight: smooth[i]});
+    }
+  }
+
+  const beatSec = 60 / finalBpm;
   let bestPhase = 0, bestPhaseScore = -Infinity;
-  for(let p=0;p<maxPhase;p++) {
+  const searchSteps = 120;
+  for(let k=0;k<searchSteps;k++) {
+    const phase = (k / searchSteps) * beatSec;
     let sc = 0;
-    for(let i=p;i<smooth.length;i+=period) sc += smooth[i];
-    if(sc > bestPhaseScore) { bestPhaseScore = sc; bestPhase = p; }
+    for(let p=0;p<peaks.length;p++) {
+      const pk = peaks[p];
+      if(pk.time > 12) break;
+      const dist = Math.abs(((pk.time - phase) % beatSec + beatSec) % beatSec);
+      const err = Math.min(dist, beatSec - dist);
+      // Gaussian-like precision window (~35ms)
+      sc += pk.weight * Math.exp(-(err * err) / (2 * 0.035 * 0.035));
+    }
+    if(sc > bestPhaseScore) {
+      bestPhaseScore = sc;
+      bestPhase = phase;
+    }
   }
-  return {bpm:estimate, phase:bestPhase/frameRate};
+
+  return {bpm: finalBpm, phase: bestPhase};
 }
 
 function getBeatPosition(t) {
@@ -553,7 +600,7 @@ function detectRootChord() {
     const pc = ((rounded % 12) + 12) % 12;
     const distance = Math.abs(midi - rounded);
     const pitchWeight = Math.max(0, 1 - distance);
-    const bassBoost = freq < 240 ? 2.1 : 1.0;
+    const bassBoost = freq < 240 ? 2.15 : 1.0;
     rootChroma[pc] += amp * pitchWeight * bassBoost;
   }
 
@@ -587,8 +634,7 @@ function startLiveAnalysis() {
     const detected = detectRootChord();
     if(!detected || !detected.hasHarmonicBody) return;
 
-    // If beat 1 hasn't anchored to a root chord yet (e.g. song started with intro notes),
-    // anchor Beat 1 to when a clear root chord actually arrives.
+    // Anchor Beat 1 when a clear root chord arrives if intro notes came first
     if(!rootAnchored) {
       if(detected.clarity >= 0.09) {
         if(detected.root === candidateRoot) candidateCount++;
@@ -631,9 +677,9 @@ function startLiveAnalysis() {
           'Root ' + activeRoot + ' • Beat ' + (pos.beatInBar + 1) + ' / 4';
       }
     }
-  }, 110);
+  }, 100);
 
-  renderTimer = setInterval(renderTimeline, 40);
+  renderTimer = setInterval(renderTimeline, 33);
 }
 
 function stopLiveAnalysis() {
@@ -643,7 +689,7 @@ function stopLiveAnalysis() {
   renderTimer = null;
 }
 
-/* ===== RENDER 4-BEAT BARS (SLIDING LEFT AFTER BEAT 4) ===== */
+/* ===== BAR-BY-BAR 4/4 RENDERER (MOVES AS ONE UNIT AFTER BEAT 4) ===== */
 
 function renderTimeline() {
   const track = $('track');
@@ -651,37 +697,36 @@ function renderTimeline() {
   if(!width) return;
 
   const frameEl = document.querySelector('.activeBarFrame');
-  const barWidth = frameEl ? frameEl.offsetWidth : 236;
-  const barGap = 18;
+  const barWidth = frameEl ? frameEl.offsetWidth : 244;
+  const barGap = 24;
   const barStep = barWidth + barGap;
   const center = width / 2;
 
   const now = audio.currentTime || 0;
   const pos = getBeatPosition(now);
+  const currentBar = pos.barIndex;
 
-  // Within a 4-beat bar, progress 0..4 moves smoothly through beats 1..4;
-  // once beat 4 finishes, exactBar advances and shifts the bar left to the next bar.
-  const exactBar = pos.exactBeat / 4;
-  const currentBar = Math.floor(exactBar);
-  const fracBar = exactBar - currentBar;
+  // Step/slide as a whole bar during the final 18% of beat 4 so the next bar
+  // arrives cleanly in place for beat 1 of the next bar.
+  let stepProgress = 0;
+  if(now > 0 && pos.beatInBar === 3 && pos.fracBeat > 0.82) {
+    stepProgress = (pos.fracBeat - 0.82) / 0.18;
+  }
 
-  const visibleBars = Math.ceil(width / barStep) + 3;
-  const startBar = currentBar - visibleBars;
-  const endBar = currentBar + visibleBars;
-
+  // Render current bar plus immediate neighbors (-1, 0, +1)
+  const barsToShow = [currentBar - 1, currentBar, currentBar + 1];
   track.innerHTML = '';
 
-  for(let bar=startBar;bar<=endBar;bar++) {
-    const relBar = (bar - currentBar) - fracBar;
-    const x = center + relBar * barStep - (barWidth / 2);
-    if(x + barWidth < -30 || x > width + 30) continue;
+  for(const bar of barsToShow) {
+    const baseOffset = (bar - currentBar - stepProgress) * barStep;
+    const x = center + baseOffset - (barWidth / 2);
 
     const group = document.createElement('div');
     group.className = 'barGroup';
     group.style.left = x + 'px';
     group.style.width = barWidth + 'px';
+    group.style.opacity = (bar === currentBar) ? '1' : '0.45';
 
-    // 4 small beat bars inside each measure (beats 1, 2, 3, 4)
     for(let bInBar=0;bInBar<4;bInBar++) {
       const absBeat = bar * 4 + bInBar;
       const slot = document.createElement('div');
