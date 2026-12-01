@@ -10,10 +10,8 @@
       --card: #1e293b;
       --text: #f8fafc;
       --muted: #94a3b8;
-      --accent: #38bdf8;
       --ok: #22c55e;
       --warn: #f59e0b;
-      --danger: #ef4444;
     }
     * { box-sizing: border-box; }
     body {
@@ -107,3 +105,255 @@
     }
   </style>
 </head>
+<body>
+  <div class="app">
+    <h1>
+      <span>PSR C3 MP3 Trigger</span>
+      <span id="midiBadge" class="badge">MIDI OFF</span>
+    </h1>
+
+    <div class="box">
+      <label for="midiInput">MIDI Input (PSR-E473)</label>
+      <select id="midiInput">
+        <option value="">Connecting MIDI...</option>
+      </select>
+      <div class="row">
+        <button id="connectBtn" type="button">Connect / Refresh</button>
+        <button id="learnBtn" class="secondary" type="button">Learn Key (C3=60)</button>
+      </div>
+      <div id="midiStatus" class="status-line">Trigger Note: C3 (MIDI 60)</div>
+    </div>
+
+    <div class="box">
+      <label for="mp3File">Select MP3 Track</label>
+      <input id="mp3File" type="file" accept="audio/mp3,audio/*" />
+      <div id="trackName" class="status-line">No MP3 loaded yet</div>
+
+      <div class="row">
+        <button id="playBtn" type="button">Play</button>
+        <button id="stopBtn" class="secondary" type="button">Stop</button>
+      </div>
+
+      <div class="row">
+        <button id="modeBtn" class="secondary" type="button">Mode: Restart on C3</button>
+      </div>
+    </div>
+
+    <div class="box">
+      <div>Last MIDI Event: <span id="lastEvent">None</span></div>
+      <div id="debugLog" class="status-line">Ready.</div>
+    </div>
+
+    <footer>created by paulm</footer>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "paulm_psr_c3_mp3_v1";
+    const audio = new Audio();
+    audio.preload = "auto";
+
+    let midiAccess = null;
+    let learnMode = false;
+
+    const state = {
+      triggerNote: 60,
+      restartOnTrigger: true,
+      trackName: ""
+    };
+
+    const el = {
+      midiBadge: document.getElementById("midiBadge"),
+      midiInput: document.getElementById("midiInput"),
+      connectBtn: document.getElementById("connectBtn"),
+      learnBtn: document.getElementById("learnBtn"),
+      midiStatus: document.getElementById("midiStatus"),
+      mp3File: document.getElementById("mp3File"),
+      trackName: document.getElementById("trackName"),
+      playBtn: document.getElementById("playBtn"),
+      stopBtn: document.getElementById("stopBtn"),
+      modeBtn: document.getElementById("modeBtn"),
+      lastEvent: document.getElementById("lastEvent"),
+      debugLog: document.getElementById("debugLog")
+    };
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved) Object.assign(state, saved);
+      } catch (_) {}
+      updateTriggerLabel();
+      updateModeLabel();
+      if (state.trackName) {
+        el.trackName.textContent = "Saved name: " + state.trackName + " (re-select MP3 file)";
+      }
+    }
+
+    function noteNumberToName(note) {
+      const names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+      const octave = Math.floor(note / 12) - 1;
+      return names[note % 12] + octave;
+    }
+
+    function updateTriggerLabel() {
+      el.midiStatus.textContent =
+        "Trigger Note: " + noteNumberToName(state.triggerNote) + " (MIDI " + state.triggerNote + ")";
+      el.learnBtn.textContent = learnMode
+        ? "Press key on PSR..."
+        : "Learn Key (" + noteNumberToName(state.triggerNote) + "=" + state.triggerNote + ")";
+    }
+
+    function updateModeLabel() {
+      el.modeBtn.textContent = state.restartOnTrigger
+        ? "Mode: Restart on C3"
+        : "Mode: Play / Pause on C3";
+    }
+
+    async function triggerMp3() {
+      if (!audio.src) {
+        el.debugLog.textContent = "C3 pressed, pero wala pang napiling MP3 file.";
+        return;
+      }
+      try {
+        if (state.restartOnTrigger) {
+          audio.currentTime = 0;
+          await audio.play();
+        } else if (audio.paused) {
+          await audio.play();
+        } else {
+          audio.pause();
+        }
+        el.debugLog.textContent = "Triggered by MIDI note " + state.triggerNote + ".";
+      } catch (err) {
+        el.debugLog.textContent = "Playback error: " + err.message;
+      }
+    }
+
+    function handleMidiMessage(event) {
+      const [status, data1, data2] = event.data;
+      const command = status & 0xf0;
+      const isNoteOn = command === 0x90 && data2 > 0;
+      if (!isNoteOn) return;
+
+      const noteName = noteNumberToName(data1);
+      el.lastEvent.innerHTML =
+        '<span class="active-note">' + noteName + " (" + data1 + ")</span> vel=" + data2;
+
+      if (learnMode) {
+        state.triggerNote = data1;
+        learnMode = false;
+        saveState();
+        updateTriggerLabel();
+        el.debugLog.textContent = "Saved trigger key: " + noteName + " (" + data1 + ").";
+        return;
+      }
+
+      if (data1 === state.triggerNote) {
+        triggerMp3();
+      }
+    }
+
+    function bindSelectedInput() {
+      if (!midiAccess) return;
+      for (const input of midiAccess.inputs.values()) {
+        input.onmidimessage = null;
+      }
+      const chosen = midiAccess.inputs.get(el.midiInput.value);
+      if (chosen) {
+        chosen.onmidimessage = handleMidiMessage;
+        el.debugLog.textContent = "Listening on: " + (chosen.name || chosen.id);
+      }
+    }
+
+    function refreshMidiInputs() {
+      if (!midiAccess) return;
+      const prev = el.midiInput.value;
+      el.midiInput.innerHTML = "";
+      const inputs = Array.from(midiAccess.inputs.values());
+
+      if (inputs.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "No MIDI device detected";
+        el.midiInput.appendChild(opt);
+        el.midiBadge.textContent = "NO DEVICE";
+        el.midiBadge.classList.remove("ok");
+        return;
+      }
+
+      for (const input of inputs) {
+        const opt = document.createElement("option");
+        opt.value = input.id;
+        opt.textContent = input.name || ("MIDI Input " + input.id);
+        el.midiInput.appendChild(opt);
+      }
+
+      if (prev && midiAccess.inputs.has(prev)) {
+        el.midiInput.value = prev;
+      }
+      el.midiBadge.textContent = "MIDI READY";
+      el.midiBadge.classList.add("ok");
+      bindSelectedInput();
+    }
+
+    async function initMidi() {
+      if (!navigator.requestMIDIAccess) {
+        el.midiBadge.textContent = "UNSUPPORTED";
+        el.debugLog.textContent = "Use Chrome on Android for Web MIDI.";
+        return;
+      }
+      try {
+        midiAccess = await navigator.requestMIDIAccess();
+        midiAccess.onstatechange = refreshMidiInputs;
+        refreshMidiInputs();
+      } catch (err) {
+        el.midiBadge.textContent = "DENIED/ERR";
+        el.debugLog.textContent = "MIDI error: " + err.message;
+      }
+    }
+
+    el.connectBtn.addEventListener("click", initMidi);
+    el.midiInput.addEventListener("change", bindSelectedInput);
+
+    el.learnBtn.addEventListener("click", () => {
+      learnMode = !learnMode;
+      updateTriggerLabel();
+    });
+
+    el.mp3File.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (audio.src && audio.src.startsWith("blob:")) {
+        URL.revokeObjectURL(audio.src);
+      }
+      audio.src = URL.createObjectURL(file);
+      state.trackName = file.name;
+      saveState();
+      el.trackName.textContent = "Loaded: " + file.name;
+      el.debugLog.textContent = "Ready on " + noteNumberToName(state.triggerNote) + ".";
+    });
+
+    el.playBtn.addEventListener("click", async () => {
+      if (!audio.src) return;
+      await audio.play();
+    });
+
+    el.stopBtn.addEventListener("click", () => {
+      audio.pause();
+      audio.currentTime = 0;
+    });
+
+    el.modeBtn.addEventListener("click", () => {
+      state.restartOnTrigger = !state.restartOnTrigger;
+      saveState();
+      updateModeLabel();
+    });
+
+    loadState();
+    initMidi();
+  </script>
+</body>
+</html>
