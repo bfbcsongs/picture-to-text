@@ -27,10 +27,9 @@
   .zoom-btn:active { background: #363e4d; }
   .zoom-label { font-size: 10px; color: #00d2d3; font-weight: 700; min-width: 34px; text-align: center; }
 
-  .wave-wrap { position: relative; width: 100%; height: 92px; background: #0d1117; border-radius: 6px; overflow: hidden; touch-action: none; cursor: pointer; }
+  .wave-wrap { position: relative; width: 100%; height: 90px; background: #0d1117; border-radius: 6px; overflow: hidden; touch-action: none; cursor: pointer; }
   canvas#waveCanvas { width: 100%; height: 100%; display: block; }
 
-  /* Floating "-" Delete Button on Selected Mark when Paused */
   .del-mark-btn {
     position: absolute;
     top: 22px;
@@ -55,14 +54,12 @@
   .hint-bar { font-size: 10px; color: #8b949e; text-align: center; margin-top: 5px; }
   .hint-bar b { color: #00d2d3; }
 
-  /* Tempo / Allegro Bar */
-  .tempo-bar { display: flex; justify-content: space-between; align-items: center; background: #1c2128; border: 1px solid #2d333b; border-radius: 8px; padding: 7px 9px; margin-bottom: 10px; gap: 8px; }
-  .tempo-info { display: flex; align-items: center; gap: 6px; font-size: 11px; font-variant-numeric: tabular-nums; }
-  .tempo-badge { background: #262c36; color: #00d2d3; border: 1px solid #363e4d; padding: 2px 7px; border-radius: 5px; font-size: 10px; font-weight: 800; letter-spacing: 0.4px; }
-  .tempo-badge.allegro { background: rgba(255, 71, 87, 0.16); color: #ff6b81; border-color: #ff4757; }
-  .allegro-btn { background: #ff4757; color: #fff; border: none; border-radius: 6px; padding: 6px 10px; font-size: 11px; font-weight: 800; cursor: pointer; }
-  .allegro-btn.active { background: #ff6b81; color: #0d1117; box-shadow: 0 0 8px rgba(255,71,87,0.45); }
-  .allegro-btn:active { transform: scale(0.97); }
+  /* Metronome Trigger Strip */
+  .metro-strip { display: flex; justify-content: space-between; align-items: center; background: #1c2128; border: 1px solid #2d333b; border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; gap: 8px; }
+  .metro-trigger { display: flex; align-items: center; gap: 8px; background: #262c36; border: 1px solid #363e4d; color: #fff; border-radius: 6px; padding: 6px 10px; font-size: 12px; font-weight: 800; cursor: pointer; }
+  .metro-trigger.open { border-color: #00d2d3; background: #1f2d3d; }
+  .metro-status-text { font-size: 11px; color: #8b949e; font-variant-numeric: tabular-nums; }
+  .metro-status-text b { color: #00d2d3; }
 
   /* Transport & Live Tap-to-Mark Controls */
   .transport { display: grid; grid-template-columns: 1fr 1.6fr auto; gap: 6px; margin-bottom: 10px; }
@@ -76,7 +73,7 @@
 
   /* 4-Bar Grid */
   .grid-label { font-size: 11px; color: #8b949e; margin-bottom: 6px; display: flex; justify-content: space-between; }
-  .bars-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; max-height: calc(100vh - 348px); min-height: 130px; overflow-y: auto; padding-bottom: 16px; }
+  .bars-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; max-height: calc(100vh - 350px); min-height: 130px; overflow-y: auto; padding-bottom: 16px; }
   .bar-card { background: #1c2128; border: 1px solid #2d333b; border-radius: 7px; padding: 9px 6px; text-align: center; cursor: pointer; }
   .bar-card:active { transform: scale(0.97); }
   .bar-card.current { background: #1f2d3d; border: 2px solid #00d2d3; }
@@ -87,6 +84,39 @@
 
   .status { text-align: center; font-size: 12px; color: #8b949e; padding: 26px 10px; }
   .credit { text-align: center; font-size: 10px; font-style: italic; color: #484f58; margin-top: 6px; }
+
+  /* Metronome Bottom Sheet / Drawer (Inspired by Reference UI) */
+  .metro-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 40; display: none; align-items: flex-end; justify-content: center; }
+  .metro-backdrop.show { display: flex; }
+  .metro-sheet { width: 100%; max-width: 480px; background: #1a1d24; border-top-left-radius: 18px; border-top-right-radius: 18px; border-top: 1px solid #30363d; padding: 12px 18px 22px; box-shadow: 0 -8px 28px rgba(0,0,0,0.7); }
+  .sheet-handle { width: 38px; height: 4px; background: #484f58; border-radius: 4px; margin: 0 auto 14px; cursor: pointer; }
+  .sheet-top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .sheet-title { font-size: 15px; font-weight: 700; color: #fff; }
+
+  /* Toggle Switch */
+  .switch { position: relative; display: inline-block; width: 46px; height: 26px; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; cursor: pointer; inset: 0; background: #30363d; transition: .2s; border-radius: 26px; }
+  .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background: #fff; transition: .2s; border-radius: 50%; }
+  input:checked + .slider { background: #00d2d3; }
+  input:checked + .slider:before { transform: translateX(20px); }
+
+  .sub-section-label { font-size: 12px; color: #9ea7b3; margin-bottom: 8px; }
+  .sub-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+  .sub-pill { background: #262b34; color: #e6edf3; border: none; border-radius: 18px; padding: 9px 0; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .sub-pill.active { background: #ffffff; color: #12151a; }
+
+  .tempo-name-display { text-align: center; font-size: 14px; font-weight: 600; color: #e6edf3; margin-bottom: 8px; }
+  .bpm-circle-wrap { display: flex; justify-content: center; margin-bottom: 14px; }
+  .bpm-circle { width: 62px; height: 62px; border-radius: 50%; background: #ffffff; color: #12151a; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; box-shadow: 0 3px 12px rgba(0,0,0,0.4); }
+
+  .dial-row { display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .dial-btn { background: transparent; border: none; color: #e6edf3; font-size: 24px; font-weight: 600; cursor: pointer; line-height: 1; padding: 4px; }
+  .dial-btn:active { color: #00d2d3; transform: scale(0.92); }
+  .bpm-range { width: 100%; accent-color: #ffffff; cursor: pointer; height: 28px; }
+
+  .reset-link { display: block; width: 100%; background: transparent; border: none; color: #8b949e; font-size: 12px; font-weight: 600; text-align: center; cursor: pointer; padding-top: 4px; }
+  .reset-link:active { color: #fff; }
 </style>
 </head>
 <body>
@@ -123,12 +153,14 @@
     <div class="hint-bar" id="hintBar">Playing: tap <b>TAP 4-BAR</b> on Beat 1 • Paused: tap wave to add or select mark</div>
   </div>
 
-  <div class="tempo-bar">
-    <div class="tempo-info">
-      <span class="tempo-badge" id="tempoBadge">FREE TAP</span>
-      <span id="tempoReadout">120–168 BPM</span>
+  <div class="metro-strip">
+    <button class="metro-trigger" id="metroTriggerBtn" onclick="openMetroSheet()">
+      <span>Metronome</span>
+      <b id="metroQuickBpm">112</b>
+    </button>
+    <div class="metro-status-text">
+      <span id="metroQuickLabel">Allegro</span> • <b id="metroQuickSub">1x</b>
     </div>
-    <button class="allegro-btn" id="allegroBtn" onclick="toggleAllegro()">ALLEGRO (136)</button>
   </div>
 
   <div class="transport">
@@ -147,8 +179,43 @@
 
   <div class="credit">created by paulm</div>
 
+  <!-- Metronome / Tempo Sheet -->
+  <div class="metro-backdrop" id="metroBackdrop" onclick="handleBackdropClick(event)">
+    <div class="metro-sheet" onclick="event.stopPropagation()">
+      <div class="sheet-handle" onclick="closeMetroSheet()"></div>
+
+      <div class="sheet-top-row">
+        <span class="sheet-title">Metronome</span>
+        <label class="switch">
+          <input type="checkbox" id="metroEnableToggle" onchange="toggleMetroClickEnabled()">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="sub-section-label">Subdivision</div>
+      <div class="sub-pills">
+        <button class="sub-pill" id="sub05" onclick="setSubdivision(0.5)">0.5x</button>
+        <button class="sub-pill active" id="sub1" onclick="setSubdivision(1)">1x</button>
+        <button class="sub-pill" id="sub2" onclick="setSubdivision(2)">2x</button>
+      </div>
+
+      <div class="tempo-name-display" id="tempoNameLabel">Allegro</div>
+      <div class="bpm-circle-wrap">
+        <div class="bpm-circle" id="bpmCircleVal">112</div>
+      </div>
+
+      <div class="dial-row">
+        <button class="dial-btn" onclick="stepTempo(-1)">-</button>
+        <input type="range" class="bpm-range" id="bpmSlider" min="40" max="220" step="1" value="112" oninput="onBpmSliderInput(this.value)">
+        <button class="dial-btn" onclick="stepTempo(1)">+</button>
+      </div>
+
+      <button class="reset-link" onclick="resetTempoToOriginal()">Reset to original</button>
+    </div>
+  </div>
+
 <script>
-  const ALLEGRO_BPM = 136; // Classic Allegro range is ~120-168 BPM; 136 BPM is a lively default Allegro
+  const DEFAULT_BPM = 112;
 
   let audioCtx = null;
   let gainNode = null;
@@ -164,9 +231,15 @@
   let barBlocks = [];
   let wavePeaks = [];
   let zoomLevel = 1.0;
-  let isAllegroMode = false;
-  let animFrameId = null;
 
+  let tempoBpm = DEFAULT_BPM;
+  let originalBpm = DEFAULT_BPM;
+  let subdivisionMult = 1; // 0.5, 1, 2
+  let metroSoundEnabled = false;
+  let nextClickTime = 0;
+  let clickBeatCounter = 0;
+
+  let animFrameId = null;
   let isPointerDown = false;
   let pointerStartX = 0;
   let pointerStartTime = 0;
@@ -179,9 +252,16 @@
   const waveCanvas = document.getElementById('waveCanvas');
   const waveCtx = waveCanvas.getContext('2d');
   const delMarkBtn = document.getElementById('delMarkBtn');
-  const allegroBtn = document.getElementById('allegroBtn');
-  const tempoBadge = document.getElementById('tempoBadge');
-  const tempoReadout = document.getElementById('tempoReadout');
+  const metroBackdrop = document.getElementById('metroBackdrop');
+  const bpmSlider = document.getElementById('bpmSlider');
+
+  function getTempoMarkingName(bpm) {
+    if (bpm < 60) return 'Largo';
+    if (bpm < 76) return 'Adagio';
+    if (bpm < 108) return 'Andante / Moderato';
+    if (bpm <= 156) return 'Allegro';
+    return 'Presto';
+  }
 
   function ensureAudio() {
     if (!audioCtx) {
@@ -202,7 +282,7 @@
     pauseOffset = 0;
     selectedMarkIdx = -1;
     hideDeleteBtn();
-    currentFileKey = 'wave4bar_livetap_' + file.name + '_' + file.size;
+    currentFileKey = 'wave4bar_metro_' + file.name + '_' + file.size;
     document.getElementById('songTitle').textContent = file.name.replace(/\.[^/.]+$/, "");
     barsGrid.innerHTML = '<div class="status" style="grid-column: 1 / -1;">Decoding audio & building waveform...</div>';
 
@@ -220,11 +300,15 @@
       const d = JSON.parse(saved);
       marks = Array.isArray(d.marks) ? d.marks.filter(t => t >= 0 && t <= audioBuffer.duration) : [];
       zoomLevel = Math.max(0.25, Math.min(12, parseFloat(d.zoomLevel) || 1.0));
-      isAllegroMode = Boolean(d.isAllegroMode);
+      tempoBpm = Math.max(40, Math.min(220, parseInt(d.tempoBpm, 10) || DEFAULT_BPM));
+      subdivisionMult = [0.5, 1, 2].includes(d.subdivisionMult) ? d.subdivisionMult : 1;
+      metroSoundEnabled = Boolean(d.metroSoundEnabled);
     } else {
       marks = [];
       zoomLevel = 1.0;
-      isAllegroMode = false;
+      tempoBpm = DEFAULT_BPM;
+      subdivisionMult = 1;
+      metroSoundEnabled = false;
     }
 
     syncTempoUI();
@@ -234,25 +318,89 @@
     drawTimeline(0);
   });
 
-  function toggleAllegro() {
-    isAllegroMode = !isAllegroMode;
+  function openMetroSheet() {
+    syncTempoUI();
+    metroBackdrop.classList.add('show');
+    document.getElementById('metroTriggerBtn').classList.add('open');
+  }
+
+  function closeMetroSheet() {
+    metroBackdrop.classList.remove('show');
+    document.getElementById('metroTriggerBtn').classList.remove('open');
+  }
+
+  function handleBackdropClick(e) {
+    if (e.target === metroBackdrop) closeMetroSheet();
+  }
+
+  function toggleMetroClickEnabled() {
+    metroSoundEnabled = document.getElementById('metroEnableToggle').checked;
+    if (isPlaying && metroSoundEnabled && audioCtx) {
+      nextClickTime = audioCtx.currentTime + 0.02;
+      clickBeatCounter = 0;
+    }
+    saveState();
+  }
+
+  function setSubdivision(mult) {
+    subdivisionMult = mult;
+    syncTempoUI();
+    if (isPlaying && metroSoundEnabled && audioCtx) {
+      nextClickTime = audioCtx.currentTime + 0.02;
+    }
+    saveState();
+  }
+
+  function onBpmSliderInput(val) {
+    tempoBpm = Math.max(40, Math.min(220, parseInt(val, 10) || DEFAULT_BPM));
+    syncTempoUI();
+    rebuildBlocks();
+    saveState();
+  }
+
+  function stepTempo(delta) {
+    tempoBpm = Math.max(40, Math.min(220, tempoBpm + delta));
+    syncTempoUI();
+    rebuildBlocks();
+    saveState();
+  }
+
+  function resetTempoToOriginal() {
+    tempoBpm = originalBpm;
+    subdivisionMult = 1;
     syncTempoUI();
     rebuildBlocks();
     saveState();
   }
 
   function syncTempoUI() {
-    if (isAllegroMode) {
-      allegroBtn.classList.add('active');
-      tempoBadge.classList.add('allegro');
-      tempoBadge.textContent = 'ALLEGRO';
-      tempoReadout.textContent = ALLEGRO_BPM + ' BPM (4/4)';
-    } else {
-      allegroBtn.classList.remove('active');
-      tempoBadge.classList.remove('allegro');
-      tempoBadge.textContent = 'FREE TAP';
-      tempoReadout.textContent = 'Allegro: 120–168 BPM';
-    }
+    const tName = getTempoMarkingName(tempoBpm);
+    document.getElementById('tempoNameLabel').textContent = tName;
+    document.getElementById('bpmCircleVal').textContent = tempoBpm;
+    bpmSlider.value = tempoBpm;
+
+    document.getElementById('metroQuickBpm').textContent = tempoBpm;
+    document.getElementById('metroQuickLabel').textContent = tName;
+    document.getElementById('metroQuickSub').textContent = subdivisionMult + 'x';
+    document.getElementById('metroEnableToggle').checked = metroSoundEnabled;
+
+    document.getElementById('sub05').classList.toggle('active', subdivisionMult === 0.5);
+    document.getElementById('sub1').classList.toggle('active', subdivisionMult === 1);
+    document.getElementById('sub2').classList.toggle('active', subdivisionMult === 2);
+  }
+
+  function triggerMetronomeTick(time, isDownbeat) {
+    if (!audioCtx || !metroSoundEnabled) return;
+    const osc = audioCtx.createOscillator();
+    const env = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(isDownbeat ? 1150 : 780, time);
+    env.gain.setValueAtTime(0.22, time);
+    env.gain.exponentialRampToValueAtTime(0.001, time + 0.045);
+    osc.connect(env);
+    env.connect(audioCtx.destination);
+    osc.start(time);
+    osc.stop(time + 0.05);
   }
 
   function computeWaveformPeaks(buffer, numBars) {
@@ -548,24 +696,14 @@
       return;
     }
 
-    let fallbackDur = isAllegroMode ? ((60 / ALLEGRO_BPM) * 16) : 8.0;
-    if (!isAllegroMode && marks.length >= 2) {
-      const diffs = [];
-      for (let i = 0; i < marks.length - 1; i++) {
-        diffs.push(marks[i + 1] - marks[i]);
-      }
-      diffs.sort((a, b) => a - b);
-      fallbackDur = diffs[Math.floor(diffs.length / 2)];
-    }
+    const activeBpm = tempoBpm || DEFAULT_BPM;
+    const defaultBlockDur = (60 / activeBpm) * 16;
 
     for (let i = 0; i < marks.length; i++) {
       const sTime = marks[i];
       const eTime = (i < marks.length - 1)
         ? marks[i + 1]
-        : Math.min(audioBuffer.duration, sTime + fallbackDur);
-
-      const beatDur = isAllegroMode ? (60 / ALLEGRO_BPM) : (Math.max(0.2, eTime - sTime) / 16);
-      const bpm = isAllegroMode ? ALLEGRO_BPM : Math.round(60 / beatDur);
+        : Math.min(audioBuffer.duration, sTime + defaultBlockDur);
 
       barBlocks.push({
         index: i,
@@ -573,8 +711,7 @@
         endBar: (i + 1) * 4,
         startTime: sTime,
         endTime: eTime,
-        beatDur,
-        bpm
+        bpm: activeBpm
       });
     }
 
@@ -597,7 +734,7 @@
       div.innerHTML = `
         <div class="bar-num">Bars ${blk.startBar}-${blk.endBar}</div>
         <div class="bar-time">${formatTimePrecise(blk.startTime)}</div>
-        <div class="bar-bpm">${blk.bpm} BPM${isAllegroMode ? ' • ALLEGRO' : ''}</div>
+        <div class="bar-bpm">${blk.bpm} BPM</div>
       `;
       div.onclick = () => jumpToBlock(blk.startTime);
       barsGrid.appendChild(div);
@@ -636,6 +773,8 @@
     sourceNode.start(0, offsetSec);
 
     startWallTime = audioCtx.currentTime - offsetSec;
+    nextClickTime = audioCtx.currentTime + 0.01;
+    clickBeatCounter = 0;
     isPlaying = true;
     playBtn.textContent = 'PAUSE';
     playBtn.classList.add('playing');
@@ -678,6 +817,18 @@
     updateTimeReadout(now);
     drawTimeline(now);
 
+    // Schedule metronome clicks if enabled
+    const subInterval = (60 / tempoBpm) / subdivisionMult;
+    while (metroSoundEnabled && audioCtx && nextClickTime < audioCtx.currentTime + 0.08) {
+      const stepsPerBar = 4 * subdivisionMult;
+      const isDownbeat = (clickBeatCounter % stepsPerBar) === 0;
+      triggerMetronomeTick(nextClickTime, isDownbeat);
+      nextClickTime += subInterval;
+      clickBeatCounter++;
+    }
+
+    // Active 4-bar block & beat strip highlight
+    const beatDur = 60 / tempoBpm;
     let activeIdx = -1;
     for (let i = 0; i < barBlocks.length; i++) {
       if (now >= barBlocks[i].startTime && now < barBlocks[i].endTime) {
@@ -689,7 +840,7 @@
     if (activeIdx >= 0) {
       const blk = barBlocks[activeIdx];
       const elapsedInBlock = now - blk.startTime;
-      const totalBeats = Math.floor(elapsedInBlock / blk.beatDur);
+      const totalBeats = Math.floor(elapsedInBlock / beatDur);
       const beatInBar = ((totalBeats % 4) + 4) % 4;
       const barNum = blk.startBar + Math.min(3, Math.floor(totalBeats / 4));
 
@@ -708,6 +859,11 @@
         }
         lastBlk = activeIdx;
       }
+    } else if (marks.length > 0 && now >= marks[0]) {
+      const elapsed = now - marks[0];
+      const totalBeats = Math.floor(elapsed / beatDur);
+      const beatInBar = ((totalBeats % 4) + 4) % 4;
+      highlightBeat(beatInBar);
     } else {
       clearBeats();
     }
@@ -756,7 +912,9 @@
     localStorage.setItem(currentFileKey, JSON.stringify({
       marks,
       zoomLevel,
-      isAllegroMode
+      tempoBpm,
+      subdivisionMult,
+      metroSoundEnabled
     }));
   }
 
