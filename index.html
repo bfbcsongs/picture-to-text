@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>4-Bar Waveform Split Player</title>
+<title>4-Bar Live Tap & Wave Split Player</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
   body { background: #12151a; color: #e6edf3; padding: 12px; max-width: 480px; margin: 0 auto; user-select: none; }
@@ -27,42 +27,56 @@
   .zoom-btn:active { background: #363e4d; }
   .zoom-label { font-size: 10px; color: #00d2d3; font-weight: 700; min-width: 34px; text-align: center; }
 
-  .wave-wrap { position: relative; width: 100%; height: 86px; background: #0d1117; border-radius: 6px; overflow: hidden; touch-action: none; cursor: grab; }
-  .wave-wrap:active { cursor: grabbing; }
+  .wave-wrap { position: relative; width: 100%; height: 92px; background: #0d1117; border-radius: 6px; overflow: hidden; touch-action: none; cursor: pointer; }
   canvas#waveCanvas { width: 100%; height: 100%; display: block; }
 
-  /* Play/Pause & Range Mark Buttons */
-  .transport { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 6px; margin-bottom: 10px; }
-  .btn { border: none; padding: 10px 6px; border-radius: 7px; font-size: 12px; font-weight: 800; cursor: pointer; color: #fff; }
-  .btn:active { transform: scale(0.98); }
+  /* Floating "-" Delete Button on Selected Mark when Paused */
+  .del-mark-btn {
+    position: absolute;
+    top: 22px;
+    transform: translateX(-50%);
+    background: #ff4757;
+    color: #fff;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    width: 26px;
+    height: 26px;
+    font-size: 18px;
+    font-weight: 900;
+    line-height: 20px;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.65);
+    z-index: 10;
+    display: none;
+  }
+  .del-mark-btn:active { transform: translateX(-50%) scale(0.92); }
+
+  .hint-bar { font-size: 10px; color: #8b949e; text-align: center; margin-top: 5px; }
+  .hint-bar b { color: #00d2d3; }
+
+  /* Transport & Live Tap-to-Mark Controls */
+  .transport { display: grid; grid-template-columns: 1fr 1.6fr auto; gap: 6px; margin-bottom: 10px; }
+  .btn { border: none; padding: 11px 8px; border-radius: 7px; font-size: 12px; font-weight: 800; cursor: pointer; color: #fff; }
+  .btn:active { transform: scale(0.97); }
   .play-btn { background: #2ea043; font-size: 13px; }
   .play-btn.playing { background: #00d2d3; color: #0d1117; }
-  .mark-start { background: #1f6feb; }
-  .mark-end { background: #da3633; }
-
-  /* Exact BPM + Start/End Controls */
-  .sub-card { background: #1c2128; border: 1px solid #2d333b; border-radius: 8px; padding: 9px; margin-bottom: 10px; }
-  .range-row { display: flex; justify-content: space-between; font-size: 11px; color: #8b949e; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
-  .range-row b { color: #e6edf3; }
-  .bpm-row { display: grid; grid-template-columns: auto 1fr auto auto; gap: 6px; align-items: center; }
-  .bpm-step { background: #262c36; color: #e6edf3; border: 1px solid #363e4d; border-radius: 6px; height: 32px; padding: 0 10px; font-size: 13px; font-weight: 800; cursor: pointer; }
-  .bpm-step:active { background: #363e4d; }
-  .bpm-input-wrap { display: flex; align-items: center; background: #0d1117; border: 1px solid #363e4d; border-radius: 6px; height: 32px; padding: 0 8px; }
-  .bpm-input-wrap span { font-size: 10px; color: #8b949e; font-weight: 700; margin-right: 6px; }
-  .bpm-input-wrap input { background: transparent; border: none; color: #ff4757; font-size: 14px; font-weight: 800; width: 100%; text-align: center; outline: none; }
-  .split-btn { background: #00d2d3; color: #0d1117; border: none; padding: 0 12px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; height: 32px; }
+  .tap-mark-btn { background: #1f6feb; font-size: 12px; letter-spacing: 0.3px; }
+  .tap-mark-btn:active { background: #388bfd; }
+  .clear-btn { background: #262c36; border: 1px solid #363e4d; color: #ff6b81; padding: 11px 10px; }
 
   /* 4-Bar Grid */
   .grid-label { font-size: 11px; color: #8b949e; margin-bottom: 6px; display: flex; justify-content: space-between; }
-  .bars-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; max-height: calc(100vh - 372px); min-height: 115px; overflow-y: auto; padding-bottom: 16px; }
+  .bars-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; max-height: calc(100vh - 305px); min-height: 140px; overflow-y: auto; padding-bottom: 16px; }
   .bar-card { background: #1c2128; border: 1px solid #2d333b; border-radius: 7px; padding: 9px 6px; text-align: center; cursor: pointer; }
   .bar-card:active { transform: scale(0.97); }
   .bar-card.current { background: #1f2d3d; border: 2px solid #00d2d3; }
   .bar-num { font-size: 12px; font-weight: 800; color: #e6edf3; }
   .bar-card.current .bar-num { color: #00d2d3; }
   .bar-time { font-size: 10px; color: #8b949e; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .bar-bpm { font-size: 9px; color: #3fb950; margin-top: 2px; font-weight: 700; }
 
-  .status { text-align: center; font-size: 12px; color: #8b949e; padding: 24px 10px; }
+  .status { text-align: center; font-size: 12px; color: #8b949e; padding: 26px 10px; }
   .credit { text-align: center; font-size: 10px; font-style: italic; color: #484f58; margin-top: 6px; }
 </style>
 </head>
@@ -95,38 +109,23 @@
     </div>
     <div class="wave-wrap" id="waveWrap">
       <canvas id="waveCanvas"></canvas>
+      <button class="del-mark-btn" id="delMarkBtn" onclick="deleteSelectedMark(event)">-</button>
     </div>
+    <div class="hint-bar" id="hintBar">Playing: tap <b>TAP 4-BAR</b> on Beat 1 • Paused: tap wave to add or select mark</div>
   </div>
 
   <div class="transport">
     <button class="btn play-btn" id="playBtn" onclick="togglePlay()">PLAY</button>
-    <button class="btn mark-start" onclick="setStartPoint()">SET START</button>
-    <button class="btn mark-end" onclick="setEndPoint()">SET END</button>
-  </div>
-
-  <div class="sub-card">
-    <div class="range-row">
-      <span>Start (Beat 1): <b id="startLabel">0:00.0</b></span>
-      <span>End: <b id="endLabel">0:00.0</b></span>
-      <span>4/4 Blocks: <b id="blockCountLabel">0</b></span>
-    </div>
-    <div class="bpm-row">
-      <button class="bpm-step" onclick="stepBpm(-1)">-</button>
-      <div class="bpm-input-wrap">
-        <span>BPM (4/4)</span>
-        <input type="number" id="bpmInput" min="20" max="300" step="0.1" value="120" onchange="applyBpmFromInput()">
-      </div>
-      <button class="bpm-step" onclick="stepBpm(1)">+</button>
-      <button class="split-btn" onclick="buildFourBarBlocks()">SPLIT</button>
-    </div>
+    <button class="btn tap-mark-btn" onclick="tapMarkLive()">TAP 4-BAR START</button>
+    <button class="btn clear-btn" onclick="clearAllMarks()">CLEAR</button>
   </div>
 
   <div class="grid-label">
-    <span>4-BAR BLOCKS (TAP TO JUMP)</span>
-    <span id="currentBarText">Bar --</span>
+    <span>MARKED 4-BAR BLOCKS (TAP TO JUMP)</span>
+    <span id="currentBarText">Marks: 0</span>
   </div>
   <div class="bars-grid" id="barsGrid">
-    <div class="status" style="grid-column: 1 / -1;">Load an MP3, set Start (Beat 1) & End, set exact BPM, then split into 4-bar blocks.</div>
+    <div class="status" style="grid-column: 1 / -1;">Load an MP3, press PLAY, and tap "TAP 4-BAR START" on Beat 1 of every 4-bar section.</div>
   </div>
 
   <div class="credit">created by paulm</div>
@@ -141,17 +140,17 @@
   let pauseOffset = 0;
 
   let currentFileKey = '';
-  let startPoint = 0;
-  let endPoint = 0;
-  let exactBpm = 120;
+  let marks = []; // sorted array of timestamps (seconds) marking start of each 4-bar block
+  let selectedMarkIdx = -1;
   let barBlocks = [];
   let wavePeaks = [];
   let zoomLevel = 1.0;
   let animFrameId = null;
 
-  let isDraggingTrack = false;
-  let dragStartX = 0;
-  let dragStartTime = 0;
+  let isPointerDown = false;
+  let pointerStartX = 0;
+  let pointerStartTime = 0;
+  let pointerMoved = false;
 
   const fileInput = document.getElementById('fileInput');
   const playBtn = document.getElementById('playBtn');
@@ -159,7 +158,7 @@
   const waveWrap = document.getElementById('waveWrap');
   const waveCanvas = document.getElementById('waveCanvas');
   const waveCtx = waveCanvas.getContext('2d');
-  const bpmInput = document.getElementById('bpmInput');
+  const delMarkBtn = document.getElementById('delMarkBtn');
 
   function ensureAudio() {
     if (!audioCtx) {
@@ -178,7 +177,9 @@
 
     stopPlayback();
     pauseOffset = 0;
-    currentFileKey = 'wave4bar_exactbpm_' + file.name + '_' + file.size;
+    selectedMarkIdx = -1;
+    hideDeleteBtn();
+    currentFileKey = 'wave4bar_livetap_' + file.name + '_' + file.size;
     document.getElementById('songTitle').textContent = file.name.replace(/\.[^/.]+$/, "");
     barsGrid.innerHTML = '<div class="status" style="grid-column: 1 / -1;">Decoding audio & building waveform...</div>';
 
@@ -194,21 +195,15 @@
     const saved = localStorage.getItem(currentFileKey);
     if (saved) {
       const d = JSON.parse(saved);
-      startPoint = Math.min(d.startPoint || 0, audioBuffer.duration);
-      endPoint = Math.min(d.endPoint || audioBuffer.duration, audioBuffer.duration);
-      exactBpm = Math.max(20, Math.min(300, parseFloat(d.exactBpm) || 120));
+      marks = Array.isArray(d.marks) ? d.marks.filter(t => t >= 0 && t <= audioBuffer.duration) : [];
       zoomLevel = Math.max(0.25, Math.min(12, parseFloat(d.zoomLevel) || 1.0));
     } else {
-      startPoint = 0;
-      endPoint = audioBuffer.duration;
-      exactBpm = 120;
+      marks = [];
       zoomLevel = 1.0;
     }
 
-    bpmInput.value = exactBpm;
     document.getElementById('zoomVal').textContent = zoomLevel.toFixed(1) + 'x';
-    updateRangeLabels();
-    buildFourBarBlocks();
+    rebuildBlocks();
     updateTimeReadout(0);
     drawTimeline(0);
   });
@@ -280,9 +275,9 @@
     const trackTop = rulerHeight;
     const trackHeight = h - rulerHeight;
     const midY = trackTop + (trackHeight / 2);
-
     const timeToX = (t) => centerX + (t - playheadSec) * pps;
 
+    // Top Ruler
     waveCtx.fillStyle = '#141920';
     waveCtx.fillRect(0, 0, w, rulerHeight);
 
@@ -313,53 +308,57 @@
       waveCtx.fillText(label, x, 10);
     }
 
+    // Track Lane
     waveCtx.fillStyle = '#0d1117';
     waveCtx.fillRect(0, trackTop, w, trackHeight);
 
-    const startX = timeToX(startPoint);
-    const endX = timeToX(endPoint);
-    waveCtx.fillStyle = 'rgba(0, 210, 211, 0.10)';
-    waveCtx.fillRect(startX, trackTop, Math.max(0, endX - startX), trackHeight);
+    // Alternating subtle shading per marked 4-bar block
+    for (let i = 0; i < barBlocks.length; i++) {
+      const b = barBlocks[i];
+      const sx = timeToX(b.startTime);
+      const ex = timeToX(b.endTime);
+      if (ex < 0 || sx > w) continue;
+      waveCtx.fillStyle = (i % 2 === 0) ? 'rgba(0, 210, 211, 0.08)' : 'rgba(88, 166, 255, 0.06)';
+      waveCtx.fillRect(sx, trackTop, Math.max(0, ex - sx), trackHeight);
+    }
 
+    // Visible Waveform Bars
     const visibleStartSec = Math.max(0, playheadSec - (centerX / pps) - 1);
     const visibleEndSec = Math.min(dur, playheadSec + ((w - centerX) / pps) + 1);
     const startIdx = Math.max(0, Math.floor((visibleStartSec / dur) * wavePeaks.length));
     const endIdx = Math.min(wavePeaks.length - 1, Math.ceil((visibleEndSec / dur) * wavePeaks.length));
-
     const barWidth = Math.max(1.5, Math.min(4.5, (pps * (dur / wavePeaks.length)) * 0.72));
 
     for (let i = startIdx; i <= endIdx; i++) {
       const barTime = (i / wavePeaks.length) * dur;
       const x = timeToX(barTime);
       const amp = Math.max(2, wavePeaks[i] * (trackHeight * 0.44));
-      const inRange = barTime >= startPoint && barTime <= endPoint;
 
-      if (barTime <= playheadSec) {
-        waveCtx.fillStyle = '#00d2d3';
-      } else if (inRange) {
-        waveCtx.fillStyle = '#58a6ff';
-      } else {
-        waveCtx.fillStyle = '#30363d';
-      }
-
+      waveCtx.fillStyle = (barTime <= playheadSec) ? '#00d2d3' : '#58a6ff';
       waveCtx.fillRect(x - (barWidth / 2), midY - amp, barWidth, amp * 2);
     }
 
-    // Start marker (Green)
-    waveCtx.strokeStyle = '#3fb950';
-    waveCtx.lineWidth = 2;
-    waveCtx.beginPath();
-    waveCtx.moveTo(startX, trackTop);
-    waveCtx.lineTo(startX, h);
-    waveCtx.stroke();
+    // Draw Each 4-Bar Start Mark
+    for (let i = 0; i < marks.length; i++) {
+      const mx = timeToX(marks[i]);
+      if (mx < -20 || mx > w + 20) continue;
 
-    // End marker (Red)
-    waveCtx.strokeStyle = '#ff4757';
-    waveCtx.lineWidth = 2;
-    waveCtx.beginPath();
-    waveCtx.moveTo(endX, trackTop);
-    waveCtx.lineTo(endX, h);
-    waveCtx.stroke();
+      const isSelected = (!isPlaying && i === selectedMarkIdx);
+      waveCtx.strokeStyle = isSelected ? '#ff4757' : '#3fb950';
+      waveCtx.lineWidth = isSelected ? 2.5 : 2;
+      waveCtx.beginPath();
+      waveCtx.moveTo(mx, trackTop);
+      waveCtx.lineTo(mx, h);
+      waveCtx.stroke();
+
+      // Small top badge on mark
+      waveCtx.fillStyle = isSelected ? '#ff4757' : '#3fb950';
+      waveCtx.fillRect(mx - 8, trackTop, 16, 12);
+      waveCtx.fillStyle = '#0d1117';
+      waveCtx.font = 'bold 8px system-ui, sans-serif';
+      waveCtx.textAlign = 'center';
+      waveCtx.fillText((i + 1).toString(), mx, trackTop + 9);
+    }
 
     // Fixed Center Playhead (White)
     waveCtx.strokeStyle = '#ffffff';
@@ -370,110 +369,192 @@
     waveCtx.stroke();
 
     waveCtx.restore();
+    updateDeleteBtnPosition(w, pps, playheadSec);
   }
 
+  function updateDeleteBtnPosition(w, pps, playheadSec) {
+    if (isPlaying || selectedMarkIdx < 0 || selectedMarkIdx >= marks.length) {
+      delMarkBtn.style.display = 'none';
+      return;
+    }
+    const centerX = w / 2;
+    const mx = centerX + (marks[selectedMarkIdx] - playheadSec) * pps;
+    if (mx < 14 || mx > w - 14) {
+      delMarkBtn.style.display = 'none';
+      return;
+    }
+    delMarkBtn.style.left = mx + 'px';
+    delMarkBtn.style.display = 'block';
+  }
+
+  function hideDeleteBtn() {
+    delMarkBtn.style.display = 'none';
+  }
+
+  // Waveform Pointer Handling: Drag to Scrub, Tap when Paused to Add or Select Mark for "-" Delete
   waveWrap.addEventListener('pointerdown', (e) => {
-    if (!audioBuffer) return;
-    isDraggingTrack = true;
-    dragStartX = e.clientX;
-    dragStartTime = getCurrentTime();
+    if (!audioBuffer || e.target === delMarkBtn) return;
+    isPointerDown = true;
+    pointerMoved = false;
+    pointerStartX = e.clientX;
+    pointerStartTime = getCurrentTime();
     waveWrap.setPointerCapture(e.pointerId);
   });
 
   waveWrap.addEventListener('pointermove', (e) => {
-    if (!isDraggingTrack || !audioBuffer) return;
-    const rect = waveWrap.getBoundingClientRect();
-    const pps = getPixelsPerSecond(rect.width);
-    const deltaX = e.clientX - dragStartX;
-    const nextSec = Math.max(0, Math.min(audioBuffer.duration, dragStartTime - (deltaX / pps)));
-    pauseOffset = nextSec;
-    updateTimeReadout(nextSec);
-    drawTimeline(nextSec);
-    if (isPlaying) {
-      startPlayback(nextSec);
+    if (!isPointerDown || !audioBuffer) return;
+    const deltaX = e.clientX - pointerStartX;
+    if (Math.abs(deltaX) > 5) {
+      pointerMoved = true;
+    }
+    if (pointerMoved) {
+      const rect = waveWrap.getBoundingClientRect();
+      const pps = getPixelsPerSecond(rect.width);
+      const nextSec = Math.max(0, Math.min(audioBuffer.duration, pointerStartTime - (deltaX / pps)));
+      pauseOffset = nextSec;
+      updateTimeReadout(nextSec);
+      drawTimeline(nextSec);
+      if (isPlaying) {
+        startPlayback(nextSec);
+      }
     }
   });
 
   waveWrap.addEventListener('pointerup', (e) => {
-    if (!isDraggingTrack) return;
-    isDraggingTrack = false;
+    if (!isPointerDown) return;
+    isPointerDown = false;
     try { waveWrap.releasePointerCapture(e.pointerId); } catch (_) {}
+
+    // Tap (not drag) on waveform while paused -> edit marks
+    if (!pointerMoved && !isPlaying && audioBuffer) {
+      handlePausedWaveformTap(e.clientX);
+    }
   });
 
-  function setStartPoint() {
-    if (!audioBuffer) return;
-    const t = getCurrentTime();
-    startPoint = Math.min(t, Math.max(0, endPoint - 0.1));
-    saveState();
-    updateRangeLabels();
-    buildFourBarBlocks();
-    drawTimeline(t);
-  }
+  function handlePausedWaveformTap(clientX) {
+    const rect = waveWrap.getBoundingClientRect();
+    const w = rect.width;
+    const pps = getPixelsPerSecond(w);
+    const centerX = w / 2;
+    const tapX = clientX - rect.left;
+    const currentSec = getCurrentTime();
+    const tappedSec = Math.max(0, Math.min(audioBuffer.duration, currentSec + ((tapX - centerX) / pps)));
 
-  function setEndPoint() {
-    if (!audioBuffer) return;
-    const t = getCurrentTime();
-    endPoint = Math.max(t, Math.min(audioBuffer.duration, startPoint + 0.1));
-    saveState();
-    updateRangeLabels();
-    buildFourBarBlocks();
-    drawTimeline(t);
-  }
+    // Check if user tapped near an existing mark (within 18px)
+    const hitRadiusPx = 18;
+    let closestIdx = -1;
+    let closestDist = Infinity;
 
-  function updateRangeLabels() {
-    document.getElementById('startLabel').textContent = formatTimePrecise(startPoint);
-    document.getElementById('endLabel').textContent = formatTimePrecise(endPoint);
-  }
+    for (let i = 0; i < marks.length; i++) {
+      const mx = centerX + (marks[i] - currentSec) * pps;
+      const dist = Math.abs(tapX - mx);
+      if (dist <= hitRadiusPx && dist < closestDist) {
+        closestDist = dist;
+        closestIdx = i;
+      }
+    }
 
-  function stepBpm(delta) {
-    exactBpm = Math.max(20, Math.min(300, parseFloat((exactBpm + delta).toFixed(1))));
-    bpmInput.value = exactBpm;
-    buildFourBarBlocks();
-  }
-
-  function applyBpmFromInput() {
-    const val = parseFloat(bpmInput.value);
-    if (!isNaN(val) && val >= 20 && val <= 300) {
-      exactBpm = parseFloat(val.toFixed(1));
+    if (closestIdx >= 0) {
+      // Existing mark found -> select it and show "-" delete button
+      selectedMarkIdx = closestIdx;
+      drawTimeline(currentSec);
     } else {
-      bpmInput.value = exactBpm;
+      // Empty space -> add new mark at tappedSec
+      selectedMarkIdx = -1;
+      hideDeleteBtn();
+      addMarkAt(tappedSec);
     }
-    buildFourBarBlocks();
   }
 
-  function buildFourBarBlocks() {
+  function deleteSelectedMark(e) {
+    if (e) e.stopPropagation();
+    if (selectedMarkIdx < 0 || selectedMarkIdx >= marks.length) return;
+    marks.splice(selectedMarkIdx, 1);
+    selectedMarkIdx = -1;
+    hideDeleteBtn();
+    rebuildBlocks();
+    drawTimeline(getCurrentTime());
+  }
+
+  // Live Tap button while playing (or paused at playhead)
+  function tapMarkLive() {
     if (!audioBuffer) return;
-    const beatDur = 60 / exactBpm;          // exact seconds per beat
-    const fourBarDur = beatDur * 16;       // 4 bars * 4 beats (4/4 time) = 16 beats
-    const limitTime = Math.min(endPoint, audioBuffer.duration);
+    const t = getCurrentTime();
+    selectedMarkIdx = -1;
+    hideDeleteBtn();
+    addMarkAt(t);
+  }
 
+  function addMarkAt(sec) {
+    const clamped = Math.max(0, Math.min(audioBuffer.duration, sec));
+    // Prevent accidental double-tap within 0.25s of an existing mark
+    for (let i = 0; i < marks.length; i++) {
+      if (Math.abs(marks[i] - clamped) < 0.25) return;
+    }
+    marks.push(clamped);
+    marks.sort((a, b) => a - b);
+    rebuildBlocks();
+    drawTimeline(getCurrentTime());
+  }
+
+  function clearAllMarks() {
+    if (!audioBuffer || !marks.length) return;
+    marks = [];
+    selectedMarkIdx = -1;
+    hideDeleteBtn();
+    rebuildBlocks();
+    drawTimeline(getCurrentTime());
+  }
+
+  function rebuildBlocks() {
     barBlocks = [];
-    let t = startPoint;
-    let barNum = 1;
-
-    while (t < limitTime - 0.0001) {
-      const nextT = Math.min(t + fourBarDur, limitTime);
-      barBlocks.push({
-        index: barBlocks.length,
-        startBar: barNum,
-        endBar: barNum + 3,
-        startTime: t,
-        endTime: nextT
-      });
-      t += fourBarDur;
-      barNum += 4;
+    if (!audioBuffer || !marks.length) {
+      document.getElementById('currentBarText').textContent = 'Marks: 0';
+      saveState();
+      renderBlocks();
+      return;
     }
 
-    document.getElementById('blockCountLabel').textContent = barBlocks.length;
+    // Estimate fallback block duration from median spacing between marks (or 8s default if only 1 mark)
+    let fallbackDur = 8.0;
+    if (marks.length >= 2) {
+      const diffs = [];
+      for (let i = 0; i < marks.length - 1; i++) {
+        diffs.push(marks[i + 1] - marks[i]);
+      }
+      diffs.sort((a, b) => a - b);
+      fallbackDur = diffs[Math.floor(diffs.length / 2)];
+    }
+
+    for (let i = 0; i < marks.length; i++) {
+      const sTime = marks[i];
+      const eTime = (i < marks.length - 1)
+        ? marks[i + 1]
+        : Math.min(audioBuffer.duration, sTime + fallbackDur);
+      const span = Math.max(0.2, eTime - sTime);
+      const beatDur = span / 16; // 4 bars in 4/4 = 16 beats
+      const bpm = Math.round(60 / beatDur);
+
+      barBlocks.push({
+        index: i,
+        startBar: (i * 4) + 1,
+        endBar: (i + 1) * 4,
+        startTime: sTime,
+        endTime: eTime,
+        beatDur,
+        bpm
+      });
+    }
+
+    document.getElementById('currentBarText').textContent = 'Blocks: ' + barBlocks.length;
     saveState();
     renderBlocks();
-    drawTimeline(getCurrentTime());
   }
 
   function renderBlocks() {
     barsGrid.innerHTML = '';
     if (!barBlocks.length) {
-      barsGrid.innerHTML = '<div class="status" style="grid-column: 1 / -1;">Adjust Start/End or BPM to generate 4-bar blocks.</div>';
+      barsGrid.innerHTML = '<div class="status" style="grid-column: 1 / -1;">Play & tap "TAP 4-BAR START" on Beat 1 of each 4-bar block, or pause & tap the waveform.</div>';
       return;
     }
 
@@ -484,6 +565,7 @@
       div.innerHTML = `
         <div class="bar-num">Bars ${blk.startBar}-${blk.endBar}</div>
         <div class="bar-time">${formatTimePrecise(blk.startTime)}</div>
+        <div class="bar-bpm">${blk.bpm} BPM</div>
       `;
       div.onclick = () => jumpToBlock(blk.startTime);
       barsGrid.appendChild(div);
@@ -492,6 +574,8 @@
 
   function jumpToBlock(targetSec) {
     if (!audioBuffer) return;
+    selectedMarkIdx = -1;
+    hideDeleteBtn();
     pauseOffset = Math.max(0, Math.min(targetSec, audioBuffer.duration - 0.05));
     startPlayback(pauseOffset);
   }
@@ -501,7 +585,10 @@
     if (isPlaying) {
       pauseOffset = getCurrentTime();
       stopPlayback();
+      drawTimeline(pauseOffset);
     } else {
+      selectedMarkIdx = -1;
+      hideDeleteBtn();
       startPlayback(pauseOffset);
     }
   }
@@ -559,30 +646,36 @@
     updateTimeReadout(now);
     drawTimeline(now);
 
-    const beatDur = 60 / exactBpm;
-    const fourBarDur = beatDur * 16;
-    const elapsed = now - startPoint;
+    // Find active 4-bar block based on tapped marks
+    let activeIdx = -1;
+    for (let i = 0; i < barBlocks.length; i++) {
+      if (now >= barBlocks[i].startTime && now < barBlocks[i].endTime) {
+        activeIdx = i;
+        break;
+      }
+    }
 
-    if (elapsed >= 0 && now <= endPoint) {
-      const totalBeats = Math.floor(elapsed / beatDur);
+    if (activeIdx >= 0) {
+      const blk = barBlocks[activeIdx];
+      const elapsedInBlock = now - blk.startTime;
+      const totalBeats = Math.floor(elapsedInBlock / blk.beatDur);
       const beatInBar = ((totalBeats % 4) + 4) % 4;
-      const barNum = Math.floor(totalBeats / 4) + 1;
-      const blkIdx = Math.floor(elapsed / fourBarDur);
+      const barNum = blk.startBar + Math.min(3, Math.floor(totalBeats / 4));
 
       highlightBeat(beatInBar);
       document.getElementById('currentBarText').textContent = 'Bar ' + barNum;
 
-      if (blkIdx !== lastBlk) {
+      if (activeIdx !== lastBlk) {
         if (lastBlk >= 0) {
           const prev = document.getElementById('blk_' + lastBlk);
           if (prev) prev.classList.remove('current');
         }
-        const curr = document.getElementById('blk_' + blkIdx);
+        const curr = document.getElementById('blk_' + activeIdx);
         if (curr) {
           curr.classList.add('current');
           curr.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
-        lastBlk = blkIdx;
+        lastBlk = activeIdx;
       }
     } else {
       clearBeats();
@@ -630,9 +723,7 @@
   function saveState() {
     if (!currentFileKey) return;
     localStorage.setItem(currentFileKey, JSON.stringify({
-      startPoint,
-      endPoint,
-      exactBpm,
+      marks,
       zoomLevel
     }));
   }
