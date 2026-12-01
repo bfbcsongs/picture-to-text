@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PSR C3 MP3 Trigger</title>
+  <title>PSR C2 Toggle & Recorder</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -12,6 +12,7 @@
       --muted: #94a3b8;
       --ok: #22c55e;
       --warn: #f59e0b;
+      --rec: #ef4444;
     }
     * { box-sizing: border-box; }
     body {
@@ -36,19 +37,20 @@
     }
     h1 {
       margin: 0;
-      font-size: 1.15rem;
+      font-size: 1.1rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
     .badge {
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       padding: 4px 8px;
       border-radius: 999px;
       background: #334155;
       color: var(--warn);
     }
     .badge.ok { color: var(--ok); }
+    .badge.rec { color: #fff; background: var(--rec); }
     .box {
       background: #0f172a;
       border: 1px solid #334155;
@@ -68,7 +70,7 @@
       background: #1e293b;
       color: var(--text);
       padding: 9px 10px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
     }
     button {
       cursor: pointer;
@@ -80,6 +82,10 @@
       background: #334155;
       border-color: #475569;
     }
+    button.rec-btn {
+      background: #dc2626;
+      border-color: #dc2626;
+    }
     .row {
       display: flex;
       gap: 8px;
@@ -87,7 +93,7 @@
     }
     .row > * { flex: 1; }
     .status-line {
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       color: var(--muted);
       margin-top: 6px;
       word-break: break-word;
@@ -108,7 +114,7 @@
 <body>
   <div class="app">
     <h1>
-      <span>PSR C3 MP3 Trigger</span>
+      <span>PSR C2 On/Off + Rec</span>
       <span id="midiBadge" class="badge">MIDI OFF</span>
     </h1>
 
@@ -119,24 +125,29 @@
       </select>
       <div class="row">
         <button id="connectBtn" type="button">Connect / Refresh</button>
-        <button id="learnBtn" class="secondary" type="button">Learn Key (C3=60)</button>
+        <button id="learnBtn" class="secondary" type="button">Learn Key (C2=36)</button>
       </div>
-      <div id="midiStatus" class="status-line">Trigger Note: C3 (MIDI 60)</div>
+      <div id="midiStatus" class="status-line">Toggle Key: C2 (MIDI 36) — Press to Play / Pause</div>
     </div>
 
     <div class="box">
       <label for="mp3File">Select MP3 Track</label>
       <input id="mp3File" type="file" accept="audio/mp3,audio/*" />
       <div id="trackName" class="status-line">No MP3 loaded yet</div>
-
       <div class="row">
-        <button id="playBtn" type="button">Play</button>
-        <button id="stopBtn" class="secondary" type="button">Stop</button>
+        <button id="toggleBtn" type="button">On / Off (Play/Pause)</button>
+        <button id="stopBtn" class="secondary" type="button">Stop & Reset</button>
       </div>
+    </div>
 
+    <div class="box">
+      <label>App Audio Recorder</label>
       <div class="row">
-        <button id="modeBtn" class="secondary" type="button">Mode: Restart on C3</button>
+        <button id="recBtn" class="rec-btn" type="button">Record</button>
+        <button id="stopRecBtn" class="secondary" type="button">Stop Rec</button>
+        <button id="playRecBtn" type="button">Play Rec</button>
       </div>
+      <div id="recStatus" class="status-line">Recorder idle. No recording yet.</div>
     </div>
 
     <div class="box">
@@ -148,16 +159,27 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "paulm_psr_c3_mp3_v1";
+    const STORAGE_KEY = "paulm_psr_c2_toggle_rec_v1";
+
     const audio = new Audio();
     audio.preload = "auto";
+    audio.crossOrigin = "anonymous";
+
+    const recPlayer = new Audio();
+    recPlayer.preload = "auto";
+
+    let audioCtx = null;
+    let mediaSource = null;
+    let recDest = null;
+    let mediaRecorder = null;
+    let recChunks = [];
+    let recordedBlobUrl = "";
 
     let midiAccess = null;
     let learnMode = false;
 
     const state = {
-      triggerNote: 60,
-      restartOnTrigger: true,
+      toggleNote: 36, // C2 in standard MIDI
       trackName: ""
     };
 
@@ -169,9 +191,12 @@
       midiStatus: document.getElementById("midiStatus"),
       mp3File: document.getElementById("mp3File"),
       trackName: document.getElementById("trackName"),
-      playBtn: document.getElementById("playBtn"),
+      toggleBtn: document.getElementById("toggleBtn"),
       stopBtn: document.getElementById("stopBtn"),
-      modeBtn: document.getElementById("modeBtn"),
+      recBtn: document.getElementById("recBtn"),
+      stopRecBtn: document.getElementById("stopRecBtn"),
+      playRecBtn: document.getElementById("playRecBtn"),
+      recStatus: document.getElementById("recStatus"),
       lastEvent: document.getElementById("lastEvent"),
       debugLog: document.getElementById("debugLog")
     };
@@ -185,8 +210,7 @@
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
         if (saved) Object.assign(state, saved);
       } catch (_) {}
-      updateTriggerLabel();
-      updateModeLabel();
+      updateToggleLabel();
       if (state.trackName) {
         el.trackName.textContent = "Saved name: " + state.trackName + " (re-select MP3 file)";
       }
@@ -198,37 +222,47 @@
       return names[note % 12] + octave;
     }
 
-    function updateTriggerLabel() {
-      el.midiStatus.textContent =
-        "Trigger Note: " + noteNumberToName(state.triggerNote) + " (MIDI " + state.triggerNote + ")";
+    function updateToggleLabel() {
+      const name = noteNumberToName(state.toggleNote);
+      el.midiStatus.textContent = "Toggle Key: " + name + " (MIDI " + state.toggleNote + ") — On / Off";
       el.learnBtn.textContent = learnMode
         ? "Press key on PSR..."
-        : "Learn Key (" + noteNumberToName(state.triggerNote) + "=" + state.triggerNote + ")";
+        : "Learn Key (" + name + "=" + state.toggleNote + ")";
     }
 
-    function updateModeLabel() {
-      el.modeBtn.textContent = state.restartOnTrigger
-        ? "Mode: Restart on C3"
-        : "Mode: Play / Pause on C3";
+    function ensureAudioGraph() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      if (!audioCtx) {
+        audioCtx = new AudioContextClass();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      if (!mediaSource) {
+        mediaSource = audioCtx.createMediaElementSource(audio);
+        recDest = audioCtx.createMediaStreamDestination();
+        mediaSource.connect(audioCtx.destination);
+        mediaSource.connect(recDest);
+      }
     }
 
-    async function triggerMp3() {
+    async function toggleMp3OnOff() {
       if (!audio.src) {
-        el.debugLog.textContent = "C3 pressed, pero wala pang napiling MP3 file.";
+        el.debugLog.textContent = "C2 pressed, pero wala pang napiling MP3 file.";
         return;
       }
+      ensureAudioGraph();
       try {
-        if (state.restartOnTrigger) {
-          audio.currentTime = 0;
+        if (audio.paused) {
           await audio.play();
-        } else if (audio.paused) {
-          await audio.play();
+          el.debugLog.textContent = "ON: Playing MP3 via " + noteNumberToName(state.toggleNote) + ".";
         } else {
           audio.pause();
+          el.debugLog.textContent = "OFF: Paused MP3 via " + noteNumberToName(state.toggleNote) + ".";
         }
-        el.debugLog.textContent = "Triggered by MIDI note " + state.triggerNote + ".";
       } catch (err) {
-        el.debugLog.textContent = "Playback error: " + err.message;
+        el.debugLog.textContent = "Audio error: " + err.message;
       }
     }
 
@@ -243,16 +277,16 @@
         '<span class="active-note">' + noteName + " (" + data1 + ")</span> vel=" + data2;
 
       if (learnMode) {
-        state.triggerNote = data1;
+        state.toggleNote = data1;
         learnMode = false;
         saveState();
-        updateTriggerLabel();
-        el.debugLog.textContent = "Saved trigger key: " + noteName + " (" + data1 + ").";
+        updateToggleLabel();
+        el.debugLog.textContent = "Saved toggle key: " + noteName + " (" + data1 + ").";
         return;
       }
 
-      if (data1 === state.triggerNote) {
-        triggerMp3();
+      if (data1 === state.toggleNote) {
+        toggleMp3OnOff();
       }
     }
 
@@ -315,12 +349,70 @@
       }
     }
 
+    function startRecording() {
+      ensureAudioGraph();
+      if (!recDest || !recDest.stream) {
+        el.recStatus.textContent = "Audio stream not ready.";
+        return;
+      }
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        el.recStatus.textContent = "Already recording...";
+        return;
+      }
+
+      recChunks = [];
+      try {
+        mediaRecorder = new MediaRecorder(recDest.stream);
+      } catch (err) {
+        el.recStatus.textContent = "Recorder not supported: " + err.message;
+        return;
+      }
+
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) recChunks.push(e.data);
+      };
+
+      mediaRecorder.onstop = () => {
+        if (recordedBlobUrl) URL.revokeObjectURL(recordedBlobUrl);
+        const blob = new Blob(recChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+        recordedBlobUrl = URL.createObjectURL(blob);
+        recPlayer.src = recordedBlobUrl;
+        el.recStatus.textContent = "Recording saved (" + Math.round(blob.size / 1024) + " KB). Ready to Play Rec.";
+      };
+
+      mediaRecorder.start();
+      el.recStatus.textContent = "Recording audio stream... Press Stop Rec when done.";
+    }
+
+    function stopRecording() {
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+        el.recStatus.textContent = "Finalizing recording...";
+      } else {
+        el.recStatus.textContent = "Not currently recording.";
+      }
+    }
+
+    async function playRecording() {
+      if (!recPlayer.src) {
+        el.recStatus.textContent = "Wala pang recording na puwedeng i-play.";
+        return;
+      }
+      try {
+        recPlayer.currentTime = 0;
+        await recPlayer.play();
+        el.recStatus.textContent = "Playing recorded audio...";
+      } catch (err) {
+        el.recStatus.textContent = "Play Rec error: " + err.message;
+      }
+    }
+
     el.connectBtn.addEventListener("click", initMidi);
     el.midiInput.addEventListener("change", bindSelectedInput);
 
     el.learnBtn.addEventListener("click", () => {
       learnMode = !learnMode;
-      updateTriggerLabel();
+      updateToggleLabel();
     });
 
     el.mp3File.addEventListener("change", (e) => {
@@ -333,24 +425,21 @@
       state.trackName = file.name;
       saveState();
       el.trackName.textContent = "Loaded: " + file.name;
-      el.debugLog.textContent = "Ready on " + noteNumberToName(state.triggerNote) + ".";
+      ensureAudioGraph();
+      el.debugLog.textContent = "Ready. Press " + noteNumberToName(state.toggleNote) + " for On/Off.";
     });
 
-    el.playBtn.addEventListener("click", async () => {
-      if (!audio.src) return;
-      await audio.play();
-    });
+    el.toggleBtn.addEventListener("click", toggleMp3OnOff);
 
     el.stopBtn.addEventListener("click", () => {
       audio.pause();
       audio.currentTime = 0;
+      el.debugLog.textContent = "Stopped & reset to 0:00.";
     });
 
-    el.modeBtn.addEventListener("click", () => {
-      state.restartOnTrigger = !state.restartOnTrigger;
-      saveState();
-      updateModeLabel();
-    });
+    el.recBtn.addEventListener("click", startRecording);
+    el.stopRecBtn.addEventListener("click", stopRecording);
+    el.playRecBtn.addEventListener("click", playRecording);
 
     loadState();
     initMidi();
