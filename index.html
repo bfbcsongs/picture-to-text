@@ -1,497 +1,523 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PSR C2 Toggle + Synth Rec</title>
-  <style>
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --rec: #ef4444;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      padding: 12px;
-    }
-    .app {
-      width: 100%;
-      max-width: 420px;
-      background: var(--card);
-      border-radius: 14px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    h1 {
-      margin: 0;
-      font-size: 1.1rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .badge {
-      font-size: 0.72rem;
-      padding: 4px 8px;
-      border-radius: 999px;
-      background: #334155;
-      color: var(--warn);
-    }
-    .badge.ok { color: var(--ok); }
-    .box {
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 10px;
-      padding: 12px;
-    }
-    label {
-      display: block;
-      font-size: 0.8rem;
-      color: var(--muted);
-      margin-bottom: 6px;
-    }
-    select, button, input[type="file"] {
-      width: 100%;
-      border-radius: 8px;
-      border: 1px solid #475569;
-      background: #1e293b;
-      color: var(--text);
-      padding: 9px 10px;
-      font-size: 0.88rem;
-    }
-    button {
-      cursor: pointer;
-      font-weight: 600;
-      background: #0284c7;
-      border-color: #0284c7;
-    }
-    button.secondary {
-      background: #334155;
-      border-color: #475569;
-    }
-    button.rec-btn {
-      background: #dc2626;
-      border-color: #dc2626;
-    }
-    .row {
-      display: flex;
-      gap: 8px;
-      margin-top: 8px;
-    }
-    .row > * { flex: 1; }
-    .status-line {
-      font-size: 0.8rem;
-      color: var(--muted);
-      margin-top: 6px;
-      word-break: break-word;
-    }
-    .active-note {
-      color: var(--ok);
-      font-weight: 700;
-    }
-    footer {
-      text-align: center;
-      font-size: 0.75rem;
-      font-style: italic;
-      color: var(--muted);
-      margin-top: 4px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BFBC Music Analyzer</title>
+<style>
+:root {
+  --bg: #0b1118;
+  --panel: #141e29;
+  --panel2: #1b2937;
+  --accent: #38d9b0;
+  --text: #f1f5f9;
+  --muted: #91a4b8;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, sans-serif;
+}
+.app {
+  max-width: 600px;
+  margin: auto;
+  padding: 16px;
+}
+h1 { font-size: 23px; margin: 6px 0; }
+.subtitle { color: var(--muted); font-size: 13px; }
+.panel {
+  background: var(--panel);
+  border: 1px solid #263746;
+  border-radius: 16px;
+  padding: 16px;
+  margin-top: 14px;
+}
+button {
+  background: var(--panel2);
+  color: white;
+  border: 1px solid #34485b;
+  border-radius: 11px;
+  padding: 12px 15px;
+  font-size: 15px;
+  cursor: pointer;
+}
+button:active { transform: scale(.97); }
+.primary {
+  background: var(--accent);
+  color: #06231b;
+  border: none;
+  font-weight: 700;
+}
+.controls {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.controls button { flex: 1; }
+input[type=file] { width: 100%; margin: 12px 0; }
+.songname {
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.bigChord {
+  font-size: 62px;
+  font-weight: 800;
+  text-align: center;
+  color: var(--accent);
+  padding: 15px 0 2px;
+}
+.center { text-align: center; }
+.muted { color: var(--muted); font-size: 13px; }
+.tempo {
+  font-size: 38px;
+  font-weight: 750;
+  text-align: center;
+}
+.tempoMark {
+  color: var(--accent);
+  text-align: center;
+  font-size: 16px;
+  margin-bottom: 12px;
+}
+.tempoButtons {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  align-items: center;
+}
+.tempoButtons button { width: 58px; font-size: 23px; }
+.beatGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 15px 0;
+}
+.beat {
+  background: #263646;
+  border-radius: 10px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: #9fb1c3;
+  transition: .08s;
+}
+.beat.active {
+  background: var(--accent);
+  color: #09251d;
+  transform: scale(1.04);
+}
+.timeline {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 8px 0;
+}
+.chip {
+  min-width: 65px;
+  text-align: center;
+  background: #263646;
+  padding: 12px 8px;
+  border-radius: 9px;
+  font-weight: 700;
+}
+.chip.current {
+  background: #146d59;
+  border: 1px solid var(--accent);
+  color: #d4fff2;
+}
+label { display: block; margin: 8px 0; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.status { font-size: 12px; color: var(--muted); margin-top: 8px; }
+</style>
 </head>
 <body>
-  <div class="app">
-    <h1>
-      <span>PSR C2 Toggle + Rec</span>
-      <span id="midiBadge" class="badge">MIDI OFF</span>
-    </h1>
+<div class="app">
+  <h1>🎵 BFBC MUSIC ANALYZER</h1>
+  <div class="subtitle">Audio • Tempo • Beat • Chord Analyzer</div>
 
-    <div class="box">
-      <label for="midiInput">MIDI Input (PSR-E473)</label>
-      <select id="midiInput">
-        <option value="">Connecting MIDI...</option>
-      </select>
-      <div class="row">
-        <button id="connectBtn" type="button">Connect / Refresh</button>
-        <button id="learnBtn" class="secondary" type="button">Learn Key (C2=36)</button>
-      </div>
-      <div id="midiStatus" class="status-line">Toggle Key: C2 (MIDI 36) — On / Off</div>
+  <div class="panel">
+    <label><b>Load Music</b></label>
+    <input type="file" id="fileInput" accept="audio/*">
+    <div class="songname" id="songName">No music loaded</div>
+    <div class="controls" style="margin-top:12px">
+      <button class="primary" id="playBtn">▶ Play</button>
+      <button id="stopBtn">■ Stop</button>
     </div>
-
-    <div class="box">
-      <label for="mp3File">Select MP3 Track (Optional)</label>
-      <input id="mp3File" type="file" accept="audio/mp3,audio/*" />
-      <div id="trackName" class="status-line">No MP3 loaded (Synth keys active)</div>
-      <div class="row">
-        <button id="toggleBtn" type="button">On / Off (Play/Pause)</button>
-        <button id="stopBtn" class="secondary" type="button">Stop & Reset</button>
-      </div>
-    </div>
-
-    <div class="box">
-      <label>Recorder (Synth Keys + MP3)</label>
-      <div class="row">
-        <button id="recBtn" class="rec-btn" type="button">Record</button>
-        <button id="stopRecBtn" class="secondary" type="button">Stop Rec</button>
-        <button id="playRecBtn" type="button">Play Rec</button>
-      </div>
-      <div id="recStatus" class="status-line">Press Record, play keys on PSR, Stop Rec, then Play Rec.</div>
-    </div>
-
-    <div class="box">
-      <div>Last MIDI Event: <span id="lastEvent">None</span></div>
-      <div id="debugLog" class="status-line">Ready.</div>
-    </div>
-
-    <footer>created by paulm</footer>
+    <audio id="audio" controls style="width:100%;margin-top:12px"></audio>
   </div>
 
-  <script>
-    const STORAGE_KEY = "paulm_psr_c2_synth_rec_v3";
+  <div class="panel">
+    <div class="row">
+      <b>Tempo</b>
+      <button id="detectBtn">Detect BPM</button>
+    </div>
+    <div class="tempo" id="bpmDisplay">120 BPM</div>
+    <div class="tempoMark" id="tempoMark">Allegro</div>
+    <div class="tempoButtons">
+      <button id="minusBtn">−</button>
+      <div class="center muted">Adjust Song Speed</div>
+      <button id="plusBtn">+</button>
+    </div>
+    <div class="center muted" style="margin-top:8px" id="speedDisplay">Playback: 100%</div>
+  </div>
 
-    const audio = new Audio();
-    audio.preload = "auto";
+  <div class="panel">
+    <div class="row">
+      <b>Metronome</b>
+      <button id="metroBtn">Metronome OFF</button>
+    </div>
+    <div class="beatGrid">
+      <div class="beat" id="beat0">1</div>
+      <div class="beat" id="beat1">2</div>
+      <div class="beat" id="beat2">3</div>
+      <div class="beat" id="beat3">4</div>
+    </div>
+    <div class="muted center">4 beats per measure (4/4)</div>
+  </div>
 
-    const recPlayer = new Audio();
-    recPlayer.preload = "auto";
+  <div class="panel">
+    <div class="center muted">Detected Chord (experimental)</div>
+    <div class="bigChord" id="chordDisplay">—</div>
+    <div class="center muted" id="chordConfidence">Load and play a song</div>
+  </div>
 
-    let audioCtx = null;
-    let mediaSource = null;
-    let recDest = null;
-    let mediaRecorder = null;
-    let recChunks = [];
-    let recordedBlobUrl = "";
+  <div class="panel">
+    <b>Chord Timeline</b>
+    <div class="timeline" id="timeline">
+      <div class="chip">—</div>
+    </div>
+    <div class="status">Chord estimates update during playback. This is not yet a trained AI chord recognition model.</div>
+  </div>
 
-    let midiAccess = null;
-    let learnMode = false;
+  <div class="panel">
+    <b>Playback Position</b>
+    <input class="progress" id="seek" type="range" min="0" max="1000" value="0">
+    <div class="row muted">
+      <span id="currentTime">0:00</span>
+      <span id="duration">0:00</span>
+    </div>
+  </div>
+</div>
 
-    const state = {
-      toggleNote: 36,
-      trackName: ""
-    };
+<script>
+const audio = document.getElementById('audio');
+const fileInput = document.getElementById('fileInput');
+const playBtn = document.getElementById('playBtn');
+const bpmDisplay = document.getElementById('bpmDisplay');
+const tempoMark = document.getElementById('tempoMark');
+const speedDisplay = document.getElementById('speedDisplay');
+const chordDisplay = document.getElementById('chordDisplay');
+const chordConfidence = document.getElementById('chordConfidence');
+const timeline = document.getElementById('timeline');
+const metroBtn = document.getElementById('metroBtn');
+const seek = document.getElementById('seek');
 
-    const el = {
-      midiBadge: document.getElementById("midiBadge"),
-      midiInput: document.getElementById("midiInput"),
-      connectBtn: document.getElementById("connectBtn"),
-      learnBtn: document.getElementById("learnBtn"),
-      midiStatus: document.getElementById("midiStatus"),
-      mp3File: document.getElementById("mp3File"),
-      trackName: document.getElementById("trackName"),
-      toggleBtn: document.getElementById("toggleBtn"),
-      stopBtn: document.getElementById("stopBtn"),
-      recBtn: document.getElementById("recBtn"),
-      stopRecBtn: document.getElementById("stopRecBtn"),
-      playRecBtn: document.getElementById("playRecBtn"),
-      recStatus: document.getElementById("recStatus"),
-      lastEvent: document.getElementById("lastEvent"),
-      debugLog: document.getElementById("debugLog")
-    };
+let bpm = 120;
+let baseBpm = 120;
+let speed = 1;
+let metroOn = false;
+let beat = 0;
+let beatTimer = null;
+let chordTimer = null;
+let audioCtx = null;
+let analyser = null;
+let source = null;
+let lastChord = '';
+let chordHistory = [];
+let beatOffset = 0;
 
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+const noteNames = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+
+function tempoName(value) {
+  if (value < 40) return 'Very slow';
+  if (value < 60) return 'Largo';
+  if (value < 66) return 'Larghetto';
+  if (value < 76) return 'Adagio';
+  if (value < 108) return 'Andante';
+  if (value < 120) return 'Moderato';
+  if (value < 156) return 'Allegro';
+  if (value < 176) return 'Vivace';
+  if (value < 200) return 'Presto';
+  return 'Prestissimo';
+}
+function updateTempo() {
+  bpmDisplay.textContent = Math.round(bpm) + ' BPM';
+  tempoMark.textContent = tempoName(bpm);
+  speedDisplay.textContent = 'Playback: ' + Math.round(speed*100) + '%';
+}
+function fmtTime(t) {
+  if (!isFinite(t)) return '0:00';
+  let m = Math.floor(t/60);
+  let s = Math.floor(t%60).toString().padStart(2,'0');
+  return m + ':' + s;
+}
+
+fileInput.onchange = () => {
+  const file = fileInput.files[0];
+  if (!file) return;
+  audio.src = URL.createObjectURL(file);
+  audio.load();
+  document.getElementById('songName').textContent = file.name;
+  chordDisplay.textContent = '—';
+  chordConfidence.textContent = 'Ready to analyze';
+  lastChord = '';
+  chordHistory = [];
+  timeline.innerHTML = '';
+};
+
+playBtn.onclick = async () => {
+  if (audio.paused) {
+    try {
+      await setupAnalyzer();
+      await audio.play();
+      playBtn.textContent = '⏸ Pause';
+      startBeat();
+      startChordDetection();
+    } catch(e) {
+      alert('Please load a music file first.');
     }
+  } else {
+    audio.pause();
+    playBtn.textContent = '▶ Play';
+    stopBeat();
+    stopChordDetection();
+  }
+};
 
-    function loadState() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-        if (saved) Object.assign(state, saved);
-      } catch (_) {}
-      updateToggleLabel();
-      if (state.trackName) {
-        el.trackName.textContent = "Saved name: " + state.trackName + " (re-select MP3 if needed)";
-      }
+document.getElementById('stopBtn').onclick = () => {
+  audio.pause();
+  audio.currentTime = 0;
+  playBtn.textContent = '▶ Play';
+  stopBeat();
+  stopChordDetection();
+};
+
+audio.onended = () => {
+  playBtn.textContent = '▶ Play';
+  stopBeat();
+  stopChordDetection();
+};
+
+document.getElementById('minusBtn').onclick = () => changeTempo(-1);
+document.getElementById('plusBtn').onclick = () => changeTempo(1);
+
+function changeTempo(delta) {
+  bpm = Math.max(40, Math.min(240, bpm + delta));
+  speed = bpm / baseBpm;
+  audio.playbackRate = speed;
+  updateTempo();
+  if (metroOn) startBeat();
+}
+
+document.getElementById('detectBtn').onclick = async () => {
+  if (!audio.src) return alert('Load a song first.');
+  const originalText = document.getElementById('detectBtn').textContent;
+  document.getElementById('detectBtn').textContent = 'Analyzing…';
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const response = await fetch(audio.src);
+    const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
+    const data = buffer.getChannelData(0);
+    const estimate = estimateBpm(data, buffer.sampleRate);
+    if (estimate) {
+      baseBpm = estimate;
+      bpm = estimate;
+      speed = 1;
+      audio.playbackRate = 1;
+      updateTempo();
     }
+    ctx.close();
+  } catch(e) {
+    alert('BPM analysis failed. Try another audio file.');
+  }
+  document.getElementById('detectBtn').textContent = originalText;
+};
 
-    function noteNumberToName(note) {
-      const names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-      const octave = Math.floor(note / 12) - 1;
-      return names[note % 12] + octave;
-    }
+function estimateBpm(data, sampleRate) {
+  // Lightweight onset-energy autocorrelation estimate (experimental).
+  const hop = 1024;
+  const envelope = [];
+  for (let i=0; i<data.length-hop; i+=hop) {
+    let sum = 0;
+    for (let j=0; j<hop; j+=8) sum += Math.abs(data[i+j]);
+    envelope.push(sum/(hop/8));
+  }
+  if (envelope.length < 100) return null;
+  const envRate = sampleRate/hop;
+  const minLag = Math.floor(envRate*60/180);
+  const maxLag = Math.floor(envRate*60/60);
+  let bestLag = 0, bestScore = -Infinity;
+  for (let lag=minLag; lag<=maxLag; lag++) {
+    let score=0;
+    for (let i=lag; i<envelope.length; i++) score += envelope[i]*envelope[i-lag];
+    if (score > bestScore) { bestScore=score; bestLag=lag; }
+  }
+  if (!bestLag) return null;
+  let result = 60*envRate/bestLag;
+  while(result < 70) result *= 2;
+  while(result > 180) result /= 2;
+  return Math.round(result);
+}
 
-    function midiToFreq(note) {
-      return 440 * Math.pow(2, (note - 69) / 12);
-    }
+async function setupAnalyzer() {
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  analyser = audioCtx.createAnalyser();
+  analyser.fftSize = 8192;
+  source = audioCtx.createMediaElementSource(audio);
+  source.connect(analyser);
+  analyser.connect(audioCtx.destination);
+}
 
-    function updateToggleLabel() {
-      const name = noteNumberToName(state.toggleNote);
-      el.midiStatus.textContent = "Toggle Key: " + name + " (MIDI " + state.toggleNote + ") — On / Off";
-      el.learnBtn.textContent = learnMode
-        ? "Press key on PSR..."
-        : "Learn Key (" + name + "=" + state.toggleNote + ")";
-    }
+function startChordDetection() {
+  stopChordDetection();
+  chordTimer = setInterval(detectChord, 450);
+}
+function stopChordDetection() {
+  if (chordTimer) clearInterval(chordTimer);
+  chordTimer = null;
+}
 
-    async function ensureAudioGraph() {
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextClass) return null;
-      if (!audioCtx) {
-        audioCtx = new AudioContextClass();
-        recDest = audioCtx.createMediaStreamDestination();
+function detectChord() {
+  if (!analyser || audio.paused) return;
+  const spectrum = new Float32Array(analyser.frequencyBinCount);
+  analyser.getFloatFrequencyData(spectrum);
+  const chroma = new Array(12).fill(0);
+
+  // Frequency-to-pitch-class energy accumulation
+  for (let bin=1; bin<spectrum.length; bin++) {
+    const freq = bin * audioCtx.sampleRate / analyser.fftSize;
+    if (freq < 65 || freq > 1500) continue;
+    const midi = Math.round(69 + 12*Math.log2(freq/440));
+    const pitchClass = ((midi % 12) + 12) % 12;
+    const energy = Math.max(0, spectrum[bin] + 100);
+    chroma[pitchClass] += energy;
+  }
+
+  const sorted = [...chroma].sort((a,b)=>b-a);
+  if (!sorted[0] || sorted[0] < 1) return;
+
+  const root = chroma.indexOf(sorted[0]);
+  let best = null, bestScore = -Infinity;
+  const templates = [
+    {name:'', offsets:[0,4,7]},
+    {name:'m', offsets:[0,3,7]},
+    {name:'7', offsets:[0,4,7,10]},
+    {name:'maj7', offsets:[0,4,7,11]},
+    {name:'m7', offsets:[0,3,7,10]},
+    {name:'sus2', offsets:[0,2,7]},
+    {name:'sus4', offsets:[0,5,7]},
+    {name:'dim', offsets:[0,3,6]}
+  ];
+
+  for (let r=0; r<12; r++) {
+    for (const t of templates) {
+      let score = 0;
+      t.offsets.forEach(o => score += chroma[(r+o)%12]);
+      // penalize strong out-of-chord tones a little
+      for (let p=0; p<12; p++) {
+        if (!t.offsets.includes((p-r+12)%12)) score -= chroma[p]*0.35;
       }
-      if (audioCtx.state === "suspended") {
-        await audioCtx.resume();
-      }
-      if (!mediaSource && audio.src) {
-        try {
-          mediaSource = audioCtx.createMediaElementSource(audio);
-          mediaSource.connect(audioCtx.destination);
-          mediaSource.connect(recDest);
-        } catch (_) {}
-      }
-      return recDest;
-    }
-
-    async function playSynthNote(note, velocity = 90) {
-      const dest = await ensureAudioGraph();
-      if (!audioCtx || !dest) return;
-
-      const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(midiToFreq(note), now);
-
-      const peak = Math.min(0.35, Math.max(0.05, velocity / 127 * 0.3));
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(peak, now + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
-
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      gain.connect(dest);
-
-      osc.start(now);
-      osc.stop(now + 0.46);
-    }
-
-    async function toggleMp3OnOff() {
-      if (!audio.src) {
-        el.debugLog.textContent = "C2 pressed — walang MP3, pero tumutunog ang synth key.";
-        return;
-      }
-      await ensureAudioGraph();
-      try {
-        if (audio.paused) {
-          await audio.play();
-          el.debugLog.textContent = "ON: Playing MP3 via " + noteNumberToName(state.toggleNote) + ".";
-        } else {
-          audio.pause();
-          el.debugLog.textContent = "OFF: Paused MP3 via " + noteNumberToName(state.toggleNote) + ".";
-        }
-      } catch (err) {
-        el.debugLog.textContent = "Audio error: " + err.message;
-      }
-    }
-
-    function handleMidiMessage(event) {
-      const [status, data1, data2] = event.data;
-      const command = status & 0xf0;
-      const isNoteOn = command === 0x90 && data2 > 0;
-      if (!isNoteOn) return;
-
-      const noteName = noteNumberToName(data1);
-      el.lastEvent.innerHTML =
-        '<span class="active-note">' + noteName + " (" + data1 + ")</span> vel=" + data2;
-
-      if (learnMode) {
-        state.toggleNote = data1;
-        learnMode = false;
-        saveState();
-        updateToggleLabel();
-        el.debugLog.textContent = "Saved toggle key: " + noteName + " (" + data1 + ").";
-        return;
-      }
-
-      if (data1 === state.toggleNote) {
-        toggleMp3OnOff();
-      } else {
-        playSynthNote(data1, data2);
-      }
-    }
-
-    function bindSelectedInput() {
-      if (!midiAccess) return;
-      for (const input of midiAccess.inputs.values()) {
-        input.onmidimessage = null;
-      }
-      const chosen = midiAccess.inputs.get(el.midiInput.value);
-      if (chosen) {
-        chosen.onmidimessage = handleMidiMessage;
-        el.debugLog.textContent = "Listening on: " + (chosen.name || chosen.id);
-      }
-    }
-
-    function refreshMidiInputs() {
-      if (!midiAccess) return;
-      const prev = el.midiInput.value;
-      el.midiInput.innerHTML = "";
-      const inputs = Array.from(midiAccess.inputs.values());
-
-      if (inputs.length === 0) {
-        const opt = document.createElement("option");
-        opt.value = "";
-        opt.textContent = "No MIDI device detected";
-        el.midiInput.appendChild(opt);
-        el.midiBadge.textContent = "NO DEVICE";
-        el.midiBadge.classList.remove("ok");
-        return;
-      }
-
-      for (const input of inputs) {
-        const opt = document.createElement("option");
-        opt.value = input.id;
-        opt.textContent = input.name || ("MIDI Input " + input.id);
-        el.midiInput.appendChild(opt);
-      }
-
-      if (prev && midiAccess.inputs.has(prev)) {
-        el.midiInput.value = prev;
-      }
-      el.midiBadge.textContent = "MIDI READY";
-      el.midiBadge.classList.add("ok");
-      bindSelectedInput();
-    }
-
-    async function initMidi() {
-      if (!navigator.requestMIDIAccess) {
-        el.midiBadge.textContent = "UNSUPPORTED";
-        el.debugLog.textContent = "Use Chrome on Android for Web MIDI.";
-        return;
-      }
-      try {
-        midiAccess = await navigator.requestMIDIAccess();
-        midiAccess.onstatechange = refreshMidiInputs;
-        refreshMidiInputs();
-      } catch (err) {
-        el.midiBadge.textContent = "DENIED/ERR";
-        el.debugLog.textContent = "MIDI error: " + err.message;
-      }
-    }
-
-    function pickSupportedMimeType() {
-      if (typeof MediaRecorder === "undefined" || !MediaRecorder.isTypeSupported) return "";
-      const types = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"];
-      for (const t of types) {
-        if (MediaRecorder.isTypeSupported(t)) return t;
-      }
-      return "";
-    }
-
-    async function startRecording() {
-      const dest = await ensureAudioGraph();
-      if (!dest || !dest.stream) {
-        el.recStatus.textContent = "Audio stream not ready.";
-        return;
-      }
-      if (mediaRecorder && mediaRecorder.state === "recording") {
-        el.recStatus.textContent = "Already recording...";
-        return;
-      }
-
-      recChunks = [];
-      const mimeType = pickSupportedMimeType();
-
-      try {
-        mediaRecorder = mimeType
-          ? new MediaRecorder(dest.stream, { mimeType })
-          : new MediaRecorder(dest.stream);
-      } catch (err) {
-        el.recStatus.textContent = "Recorder error: " + err.message;
-        return;
-      }
-
-      mediaRecorder.ondataavailable = (e) => {
-        if (e.data && e.data.size > 0) recChunks.push(e.data);
-      };
-
-      mediaRecorder.onstop = () => {
-        if (recordedBlobUrl) URL.revokeObjectURL(recordedBlobUrl);
-        const totalBytes = recChunks.reduce((sum, item) => sum + item.size, 0);
-        if (totalBytes === 0) {
-          el.recStatus.textContent = "0 KB recorded. Try playing keys or MP3 while recording.";
-          return;
-        }
-        const blob = new Blob(recChunks, { type: mediaRecorder.mimeType || "audio/webm" });
-        recordedBlobUrl = URL.createObjectURL(blob);
-        recPlayer.src = recordedBlobUrl;
-        recPlayer.load();
-        el.recStatus.textContent = "Saved (" + Math.max(1, Math.round(blob.size / 1024)) + " KB). Tap Play Rec!";
-      };
-
-      mediaRecorder.start(250);
-      el.recStatus.textContent = "Recording... Play keys on PSR or MP3, then tap Stop Rec.";
-    }
-
-    function stopRecording() {
-      if (mediaRecorder && mediaRecorder.state === "recording") {
-        mediaRecorder.stop();
-      } else {
-        el.recStatus.textContent = "Not recording.";
+      if (score > bestScore) {
+        bestScore=score;
+        best={root:r, suffix:t.name};
       }
     }
+  }
 
-    async function playRecording() {
-      if (!recPlayer.src) {
-        el.recStatus.textContent = "No recording saved yet.";
-        return;
-      }
-      try {
-        recPlayer.currentTime = 0;
-        await recPlayer.play();
-        el.recStatus.textContent = "Playing recorded audio...";
-      } catch (err) {
-        el.recStatus.textContent = "Play Rec error: " + err.message;
-      }
-    }
+  const name = noteNames[best.root]+best.suffix;
+  chordDisplay.textContent = name;
+  chordConfidence.textContent = 'Live frequency estimate • ' + fmtTime(audio.currentTime);
 
-    el.connectBtn.addEventListener("click", initMidi);
-    el.midiInput.addEventListener("change", bindSelectedInput);
+  if (name !== lastChord) {
+    lastChord = name;
+    addChordToTimeline(name);
+  }
+}
 
-    el.learnBtn.addEventListener("click", () => {
-      learnMode = !learnMode;
-      updateToggleLabel();
-    });
+function addChordToTimeline(name) {
+  chordHistory.push({name, time: audio.currentTime});
+  if (chordHistory.length > 100) chordHistory.shift();
+  timeline.innerHTML = '';
+  chordHistory.forEach((c,i) => {
+    const div = document.createElement('div');
+    div.className = 'chip' + (i===chordHistory.length-1?' current':'');
+    div.textContent = c.name;
+    div.title = fmtTime(c.time);
+    timeline.appendChild(div);
+  });
+  timeline.scrollLeft = timeline.scrollWidth;
+}
 
-    el.mp3File.addEventListener("change", async (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      if (audio.src && audio.src.startsWith("blob:")) {
-        URL.revokeObjectURL(audio.src);
-      }
-      audio.src = URL.createObjectURL(file);
-      state.trackName = file.name;
-      saveState();
-      el.trackName.textContent = "Loaded: " + file.name;
-      await ensureAudioGraph();
-      el.debugLog.textContent = "Ready. Press " + noteNumberToName(state.toggleNote) + " for On/Off.";
-    });
+function startBeat() {
+  stopBeat();
+  if (!metroOn) return;
+  beat = 0;
+  const interval = 60000/bpm;
+  beatTimer = setInterval(() => {
+    flashBeat(beat);
+    if (metroOn) clickSound(beat === 0);
+    beat = (beat+1)%4;
+  }, interval);
+  flashBeat(beat);
+}
+function stopBeat() {
+  if (beatTimer) clearInterval(beatTimer);
+  beatTimer = null;
+  for(let i=0;i<4;i++) document.getElementById('beat'+i).classList.remove('active');
+}
+function flashBeat(n) {
+  for(let i=0;i<4;i++) document.getElementById('beat'+i).classList.toggle('active',i===n);
+}
+function clickSound(downbeat) {
+  if(!audioCtx) return;
+  const osc=audioCtx.createOscillator();
+  const gain=audioCtx.createGain();
+  osc.frequency.value=downbeat?1200:800;
+  gain.gain.setValueAtTime(.18,audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+.06);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime+.07);
+}
+metroBtn.onclick = async () => {
+  metroOn = !metroOn;
+  metroBtn.textContent = metroOn ? 'Metronome ON' : 'Metronome OFF';
+  if (metroOn) {
+    await setupAnalyzer();
+    startBeat();
+  } else stopBeat();
+};
 
-    el.toggleBtn.addEventListener("click", toggleMp3OnOff);
+seek.oninput = () => {
+  if (audio.duration) audio.currentTime = audio.duration * (seek.value/1000);
+};
+audio.ontimeupdate = () => {
+  if (!audio.duration) return;
+  seek.value = audio.currentTime/audio.duration*1000;
+  document.getElementById('currentTime').textContent=fmtTime(audio.currentTime);
+  document.getElementById('duration').textContent=fmtTime(audio.duration);
+};
 
-    el.stopBtn.addEventListener("click", () => {
-      audio.pause();
-      audio.currentTime = 0;
-      el.debugLog.textContent = "Stopped & reset.";
-    });
-
-    el.recBtn.addEventListener("click", startRecording);
-    el.stopRecBtn.addEventListener("click", stopRecording);
-    el.playRecBtn.addEventListener("click", playRecording);
-
-    loadState();
-    initMidi();
-  </script>
+// Initialize
+updateTempo();
+</script>
 </body>
 </html>
