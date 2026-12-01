@@ -61,10 +61,10 @@ input[type=range] { accent-color:var(--accent) }
 }
 .chordInfo { text-align:center;color:var(--muted);font-size:12px }
 
-/* Moises-style 4/4 Bar Grid: 4 subdivisions per beat (16 per bar) */
+/* Moises-style 4/4 Bar Grid: 1 beat = 1 metronome tick = 4 sub-bars */
 .timelineWrap { position:relative;margin-top:12px }
 .timeline {
-  position:relative;height:96px;background:#0d151e;
+  position:relative;height:98px;background:#0d151e;
   border:1px solid #283949;border-radius:14px;
   overflow:hidden;
 }
@@ -72,41 +72,43 @@ input[type=range] { accent-color:var(--accent) }
   position:absolute;inset:0;overflow:hidden;
 }
 .centerFocus {
-  position:absolute;left:50%;top:8px;bottom:8px;width:42px;
+  position:absolute;left:50%;top:8px;bottom:8px;width:166px;
   transform:translateX(-50%);
-  border:2px solid var(--accent);border-radius:8px;
-  background:#41dfb212;z-index:8;pointer-events:none;
-  box-shadow:0 0 14px #41dfb229;
+  border:2px solid var(--accent);border-radius:10px;
+  background:#41dfb210;z-index:8;pointer-events:none;
+  box-shadow:0 0 14px #41dfb224;
+}
+.beatGroup {
+  position:absolute;top:14px;bottom:14px;
+  display:flex;align-items:stretch;gap:4px;
+  padding:3px;border-radius:8px;
+  background:#15202c;border:1px solid #263748;
+}
+.beatGroup.downbeat {
+  border-color:#537494;background:#192736;
 }
 .subCell {
-  position:absolute;top:14px;bottom:14px;
-  background:#22303e;border:1px solid #324557;
-  border-radius:6px;
+  flex:1;
+  background:#233241;border:1px solid #34485c;
+  border-radius:5px;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
-  overflow:hidden;
+  position:relative;overflow:hidden;
 }
-.subCell.beatStart {
-  border-color:#537494;
+.beatGroup.active .subCell {
+  background:#8ea3b8;border-color:#d4e3f2;
 }
-.subCell.barStart {
-  border-color:#7ea3c7;
-  background:#28394a;
-}
-.subCell.active {
-  background:#9fb2c4;border-color:#dce9f5;
-}
-.subCell.active .cellChord {
+.beatGroup.active .cellChord {
   color:#08131d;
 }
-.subCell.active .cellBeatTag {
-  color:#25384b;
+.beatGroup.active .cellBeatTag {
+  color:#233648;
 }
 .cellChord {
   font-size:15px;font-weight:800;line-height:1;
   color:#eaf1f8;letter-spacing:-0.3px;
 }
 .cellBeatTag {
-  position:absolute;bottom:4px;left:5px;
+  position:absolute;bottom:3px;left:4px;
   font-size:9px;font-weight:700;color:#8299b0;
 }
 .timelineFooter {
@@ -129,18 +131,22 @@ input[type=range] { accent-color:var(--accent) }
 .stat label { color:var(--muted);font-size:11px;display:block }
 .stat strong { font-size:20px;display:block;margin-top:3px }
 button:disabled { opacity:.5 }
+@media(max-width:440px) {
+  .centerFocus { width:146px }
+  .cellChord { font-size:13px }
+}
 @media(max-width:380px) {
   .app { padding:10px }
   .panel { padding:12px }
   .chord { font-size:48px }
-  .cellChord { font-size:13px }
+  .centerFocus { width:134px }
 }
 </style>
 </head>
 <body>
 <div class="app">
   <h1>🎵 BFBC MUSIC ANALYZER</h1>
-  <div class="subtitle">4 subdivisions per beat (4/4) • Root chord detection • Tempo</div>
+  <div class="subtitle">1 tick = 1 beat (4 sub-bars) • Root chord detection • Tempo</div>
 
   <div class="panel">
     <b>Music File</b>
@@ -181,7 +187,7 @@ button:disabled { opacity:.5 }
       <b>Metronome</b>
       <button id="metro">Metronome OFF</button>
     </div>
-    <div class="small">Beat 1 accent • 2, 3, 4 regular clicks</div>
+    <div class="small">1 tick = 1 beat (4 sub-bars) • Beat 1 accent</div>
   </div>
 
   <div class="panel">
@@ -191,7 +197,7 @@ button:disabled { opacity:.5 }
   </div>
 
   <div class="panel">
-    <div class="sectionTitle">4/4 Beat Grid (4 Counts per Beat)</div>
+    <div class="sectionTitle">4/4 Beat Grid (4 Sub-Bars per Beat)</div>
     <div class="timelineWrap">
       <div class="timeline" id="timeline">
         <div class="track" id="track"></div>
@@ -199,15 +205,15 @@ button:disabled { opacity:.5 }
       </div>
     </div>
     <div class="timelineFooter">
-      <span>← Earlier</span>
-      <span>Active step</span>
-      <span>Later →</span>
+      <span>← Earlier beats</span>
+      <span>Active beat (1 tick)</span>
+      <span>Later beats →</span>
     </div>
     <div class="legend">
-      <span><i class="dot"></i> 4 boxes per beat • 4 beats per 4/4 bar • Root chords mostly on beats 1 &amp; 4</span>
+      <span><i class="dot"></i> 1 metronome tick = 1 beat group of 4 sub-bars • Root chords mostly on beats 1 &amp; 4</span>
     </div>
     <div class="status" id="timelineStatus">
-      Each beat has 4 subdivisions (16 per 4/4 bar). Root chords lock mainly on beats 1 and 4.
+      Each beat group has 4 sub-bars and advances 1 beat per metronome tick.
     </div>
   </div>
 
@@ -236,7 +242,7 @@ const audio = $('audio');
 const fileInput = $('file');
 
 const noteNames = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-const SUBS_PER_BEAT = 4; // 4 counts/boxes per beat -> 16 per 4/4 bar
+const SUBS_PER_BEAT = 4; // 4 sub-bars per beat; 1 beat = 1 metronome tick
 
 let ctx, analyser, source;
 let bpm = 120, originalBpm = 120;
@@ -248,18 +254,13 @@ let chordTimer = null, renderTimer = null;
 
 // Root-only chord tracking state
 let activeRoot = '';
-let subRoots = new Map(); // absolute subdivision index -> root note name
+let beatRoots = new Map(); // absolute beat index -> root note name
 let candidateRoot = '';
 let candidateCount = 0;
 
 let loaded = false;
 let audioBuffer = null;
 let objectURL = null;
-
-// Tighter gap within a beat, slightly wider gap between beats
-const subWidth = 38;
-const intraGap = 4;
-const interBeatGap = 11;
 
 function timeText(sec) {
   if (!Number.isFinite(sec)) return '0:00';
@@ -317,7 +318,7 @@ fileInput.onchange = async () => {
   $('detected').textContent = '…';
   $('beatNow').textContent = '—';
 
-  subRoots.clear();
+  beatRoots.clear();
   activeRoot = '';
   candidateRoot = '';
   candidateCount = 0;
@@ -337,7 +338,7 @@ fileInput.onchange = async () => {
       $('bpmStatus').textContent =
         'Estimated tempo: '+result.bpm+' BPM • '+tempoName(result.bpm);
       $('analysisStatus').textContent =
-        '4/4 beat period: '+(60/result.bpm).toFixed(3)+'s ('+((60/result.bpm)/SUBS_PER_BEAT).toFixed(3)+'s per count)';
+        'Beat period (1 tick): '+(60/result.bpm).toFixed(3)+'s • 4 sub-bars per beat';
     } else {
       $('bpmStatus').textContent = 'Could not confidently estimate tempo. Defaulting to 120 BPM.';
       originalBpm = bpm = 120;
@@ -413,14 +414,12 @@ function restartMetronome() {
   if(!metroOn) return;
   metroTimer = setInterval(() => {
     if(audio.paused) return;
-    const beatSec = 60/originalBpm;
-    const absBeat = Math.floor((audio.currentTime - beatOrigin) / beatSec);
-    if(absBeat !== lastMetroBeatIndex) {
-      lastMetroBeatIndex = absBeat;
-      const beatInBar = ((absBeat % 4) + 4) % 4;
-      click(beatInBar === 0);
+    const pos = getBeatPosition(audio.currentTime);
+    if(pos.absBeat !== lastMetroBeatIndex) {
+      lastMetroBeatIndex = pos.absBeat;
+      click(pos.beatInBar === 0);
     }
-  }, 20);
+  }, 15);
 }
 
 function stopMetronome() {
@@ -508,24 +507,14 @@ function analyzeBpm(buffer) {
   return {bpm:estimate, phase:bestPhase/frameRate};
 }
 
-function getGridPosition(t) {
-  const beatSec = 60/originalBpm;
-  const subSec = beatSec / SUBS_PER_BEAT;
-  const exactSub = (t - beatOrigin) / subSec;
-  const absSub = Math.floor(exactSub);
-  const fracSub = exactSub - absSub;
-  const absBeat = Math.floor(absSub / SUBS_PER_BEAT);
+// 1 beat = 1 metronome tick (in song-time)
+function getBeatPosition(t) {
+  const beatSec = 60 / originalBpm;
+  const exactBeat = (t - beatOrigin) / beatSec;
+  const absBeat = Math.floor(exactBeat);
+  const fracBeat = exactBeat - absBeat;
   const beatInBar = ((absBeat % 4) + 4) % 4; // 0..3 (Beats 1..4)
-  const subInBeat = ((absSub % SUBS_PER_BEAT) + SUBS_PER_BEAT) % SUBS_PER_BEAT; // 0..3 (4 counts per beat)
-  return {exactSub, absSub, fracSub, absBeat, beatInBar, subInBeat};
-}
-
-// Cumulative horizontal distance from subdivision 0 to subdivision s
-function subCoordX(s) {
-  const beatIdx = Math.floor(s / SUBS_PER_BEAT);
-  const remInBeat = ((s % SUBS_PER_BEAT) + SUBS_PER_BEAT) % SUBS_PER_BEAT;
-  const beatSpan = SUBS_PER_BEAT * subWidth + (SUBS_PER_BEAT - 1) * intraGap + interBeatGap;
-  return beatIdx * beatSpan + remInBeat * (subWidth + intraGap);
+  return {exactBeat, absBeat, fracBeat, beatInBar};
 }
 
 /* ===== ROOT-ONLY CHORD DETECTION (MOSTLY BEATS 1 & 4) ===== */
@@ -580,15 +569,12 @@ function startLiveAnalysis() {
     const detected = detectRootChord();
     if(!detected) return;
 
-    const pos = getGridPosition(audio.currentTime);
+    const pos = getBeatPosition(audio.currentTime);
     const isBeat1Or4 = pos.beatInBar === 0 || pos.beatInBar === 3;
-    const onFirstCountOfBeat = pos.subInBeat === 0;
 
-    // Root chords appear mostly on beat 1 and beat 4 (especially on the first count of the beat)
-    const requiredClarity = (isBeat1Or4 && onFirstCountOfBeat)
-      ? 0.04
-      : (isBeat1Or4 ? 0.08 : 0.17);
-    const requiredMatches = (isBeat1Or4 && onFirstCountOfBeat) ? 1 : 3;
+    // Root chords appear mostly on beat 1 and beat 4
+    const requiredClarity = isBeat1Or4 ? 0.05 : 0.17;
+    const requiredMatches = isBeat1Or4 ? 1 : 3;
 
     if(detected.clarity >= requiredClarity) {
       if(detected.root === candidateRoot) candidateCount++;
@@ -596,17 +582,16 @@ function startLiveAnalysis() {
 
       if(candidateCount >= requiredMatches && detected.root !== activeRoot) {
         activeRoot = detected.root;
-        subRoots.set(pos.absSub, activeRoot);
+        beatRoots.set(pos.absBeat, activeRoot);
         $('chord').textContent = activeRoot;
         $('chordInfo').textContent =
-          'Root on Beat ' + (pos.beatInBar + 1) + '.' + (pos.subInBeat + 1) +
-          ' • ' + timeText(audio.currentTime);
+          'Root on Beat ' + (pos.beatInBar + 1) + ' • ' + timeText(audio.currentTime);
       } else if(activeRoot) {
         $('chordInfo').textContent =
-          'Root ' + activeRoot + ' • Beat ' + (pos.beatInBar + 1) + ' (count ' + (pos.subInBeat + 1) + '/4)';
+          'Root ' + activeRoot + ' • Beat ' + (pos.beatInBar + 1) + ' / 4';
       }
     }
-  }, 110);
+  }, 120);
 
   renderTimer = setInterval(renderTimeline, 40);
 }
@@ -618,61 +603,72 @@ function stopLiveAnalysis() {
   renderTimer = null;
 }
 
-/* ===== RENDER 4 COUNTS PER BEAT IN 4/4 ===== */
+/* ===== RENDER 4 SUB-BARS PER BEAT, IN SYNC WITH METRONOME TICKS ===== */
 
 function renderTimeline() {
   const track = $('track');
   const width = $('timeline').clientWidth;
   if(!width) return;
 
+  const focusEl = document.querySelector('.centerFocus');
+  const groupWidth = focusEl ? focusEl.offsetWidth : 166;
+  const groupGap = 14;
+  const groupStep = groupWidth + groupGap;
+
   const now = audio.currentTime || 0;
-  const pos = getGridPosition(now);
+  const pos = getBeatPosition(now);
   const center = width / 2;
 
-  const currentX = subCoordX(pos.absSub) + pos.fracSub * (subWidth + intraGap) + subWidth / 2;
-  const visibleSubs = Math.ceil(width / (subWidth + intraGap)) + 8;
-  const startSub = pos.absSub - visibleSubs;
-  const endSub = pos.absSub + visibleSubs;
+  // Scroll 1 beat group per metronome tick (smoothly between ticks using fracBeat)
+  const visibleBeats = Math.ceil(width / groupStep) + 3;
+  const startBeat = pos.absBeat - visibleBeats;
+  const endBeat = pos.absBeat + visibleBeats;
 
   track.innerHTML = '';
 
-  for(let s=startSub;s<=endSub;s++) {
-    const x = center + (subCoordX(s) - currentX);
-    if(x + subWidth < -24 || x > width + 24) continue;
+  for(let b=startBeat;b<=endBeat;b++) {
+    const relBeat = (b - pos.absBeat) - pos.fracBeat;
+    const x = center + relBeat * groupStep - (groupWidth / 2);
+    if(x + groupWidth < -30 || x > width + 30) continue;
 
-    const beatIdx = Math.floor(s / SUBS_PER_BEAT);
-    const beatInBar = ((beatIdx % 4) + 4) % 4; // 0..3 (Beat 1..4)
-    const subInBeat = ((s % SUBS_PER_BEAT) + SUBS_PER_BEAT) % SUBS_PER_BEAT; // 0..3 (4 counts per beat)
+    const beatInBar = ((b % 4) + 4) % 4; // 0..3 (Beat 1..4)
+    const group = document.createElement('div');
+    group.className =
+      'beatGroup' +
+      (beatInBar === 0 ? ' downbeat' : '') +
+      (b === pos.absBeat && now > 0 ? ' active' : '');
+    group.style.left = x + 'px';
+    group.style.width = groupWidth + 'px';
 
-    const cell = document.createElement('div');
-    cell.className =
-      'subCell' +
-      (subInBeat === 0 ? ' beatStart' : '') +
-      (beatInBar === 0 && subInBeat === 0 ? ' barStart' : '') +
-      (s === pos.absSub && now > 0 ? ' active' : '');
-    cell.style.left = x + 'px';
-    cell.style.width = subWidth + 'px';
+    const rootHere = beatRoots.get(b) || '';
 
-    const rootHere = subRoots.get(s) || '';
-    if(rootHere) {
-      const chordEl = document.createElement('div');
-      chordEl.className = 'cellChord';
-      chordEl.textContent = rootHere;
-      cell.appendChild(chordEl);
+    // 4 sub-bars inside each beat
+    for(let sub=0;sub<SUBS_PER_BEAT;sub++) {
+      const cell = document.createElement('div');
+      cell.className = 'subCell';
+
+      if(rootHere && sub === 0) {
+        const chordEl = document.createElement('div');
+        chordEl.className = 'cellChord';
+        chordEl.textContent = rootHere;
+        cell.appendChild(chordEl);
+      }
+
+      const tagEl = document.createElement('div');
+      tagEl.className = 'cellBeatTag';
+      tagEl.textContent = (beatInBar + 1) + '.' + (sub + 1);
+      cell.appendChild(tagEl);
+
+      group.appendChild(cell);
     }
 
-    const tagEl = document.createElement('div');
-    tagEl.className = 'cellBeatTag';
-    tagEl.textContent = (beatInBar + 1) + ':' + (subInBeat + 1);
-    cell.appendChild(tagEl);
-
-    track.appendChild(cell);
+    track.appendChild(group);
   }
 
   $('beatNow').textContent = (pos.beatInBar + 1) + ' / 4';
   $('timelineStatus').textContent =
     'Bar ' + (Math.floor(pos.absBeat / 4) + 1) +
-    ' • Beat ' + (pos.beatInBar + 1) + ', count ' + (pos.subInBeat + 1) + '/4' +
+    ' • Tick ' + (pos.beatInBar + 1) + ' of 4 (4 sub-bars)' +
     (activeRoot ? ' • Root: ' + activeRoot : '');
 }
 
