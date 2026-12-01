@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -61,51 +60,60 @@ input[type=range] { accent-color:var(--accent) }
   color:var(--accent);padding:5px 0;
 }
 .chordInfo { text-align:center;color:var(--muted);font-size:12px }
-.timelineWrap { position:relative;margin-top:14px }
+
+/* Moises-style 4/4 Beat Strip */
+.timelineWrap { position:relative;margin-top:12px }
 .timeline {
-  position:relative;height:142px;background:#0d151e;
-  border:1px solid #283949;border-radius:12px;
+  position:relative;height:96px;background:#0d151e;
+  border:1px solid #283949;border-radius:14px;
   overflow:hidden;
 }
 .track {
   position:absolute;inset:0;overflow:hidden;
 }
-.playhead {
-  position:absolute;left:50%;top:0;bottom:0;width:2px;
-  background:var(--accent);z-index:10;
-  box-shadow:0 0 8px #41dfb266;
+.centerFocus {
+  position:absolute;left:50%;top:8px;bottom:8px;width:74px;
+  transform:translateX(-50%);
+  border:2px solid var(--accent);border-radius:11px;
+  background:#41dfb212;z-index:8;pointer-events:none;
+  box-shadow:0 0 14px #41dfb229;
 }
-.playhead:before {
-  content:"";position:absolute;top:0;left:-4px;
-  width:10px;height:7px;background:var(--accent);
-  border-radius:0 0 3px 3px;
+.beatCell {
+  position:absolute;top:12px;bottom:12px;
+  background:#233140;border:1px solid #334659;
+  border-radius:9px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  transition:background .08s,border-color .08s;
+  overflow:hidden;
 }
-.beatMark {
-  position:absolute;top:0;bottom:0;width:1px;background:#293a4b;
+.beatCell.downbeat {
+  border-color:#537391;
 }
-.beatMark.down {
-  background:#60788f;width:2px;
+.beatCell.active {
+  background:#9fb2c4;border-color:#d8e6f3;
+  color:#0c151f;
 }
-.beatNum {
-  position:absolute;top:8px;transform:translateX(-50%);
-  color:#9fb3c6;font-size:11px;
+.beatCell.active .cellChord {
+  color:#091520;
 }
-.chordBlock {
-  position:absolute;top:42px;height:49px;
-  background:#165b4b;border:1px solid #2c9277;
-  border-radius:6px;display:flex;align-items:center;
-  justify-content:center;overflow:hidden;
-  color:#e0fff5;font-weight:800;font-size:14px;
-  white-space:nowrap;
+.beatCell.active .cellBeatIdx {
+  color:#26394c;
 }
-.chordBlock:nth-child(odd) { background:#174e62;border-color:#28748a }
+.cellChord {
+  font-size:21px;font-weight:800;line-height:1.1;
+  color:#eaf1f8;letter-spacing:-0.3px;
+}
+.cellBeatIdx {
+  position:absolute;bottom:5px;right:7px;
+  font-size:10px;font-weight:700;color:#7e95ab;
+}
 .timelineFooter {
   display:flex;justify-content:space-between;
   color:var(--muted);font-size:11px;margin-top:7px;
 }
 .legend {
   color:var(--muted);font-size:11px;
-  display:flex;gap:12px;margin-top:10px;flex-wrap:wrap;
+  display:flex;gap:14px;margin-top:10px;flex-wrap:wrap;
 }
 .dot { width:8px;height:8px;display:inline-block;border-radius:50%;background:var(--accent);margin-right:4px }
 .status { font-size:12px;color:var(--muted);margin-top:9px }
@@ -123,13 +131,15 @@ button:disabled { opacity:.5 }
   .app { padding:10px }
   .panel { padding:12px }
   .chord { font-size:48px }
+  .beatCell { top:14px;bottom:14px }
+  .cellChord { font-size:17px }
 }
 </style>
 </head>
 <body>
 <div class="app">
   <h1>🎵 BFBC MUSIC ANALYZER</h1>
-  <div class="subtitle">Beat tracking • Chord analysis • Tempo</div>
+  <div class="subtitle">4/4 beat grid • Root chord detection • Tempo</div>
 
   <div class="panel">
     <b>Music File</b>
@@ -174,29 +184,29 @@ button:disabled { opacity:.5 }
   </div>
 
   <div class="panel">
-    <div class="sectionTitle">Chord Detection</div>
+    <div class="sectionTitle">Root Chord Detection</div>
     <div class="chord" id="chord">—</div>
     <div class="chordInfo" id="chordInfo">Waiting for audio</div>
   </div>
 
   <div class="panel">
-    <div class="sectionTitle">Live Timeline</div>
+    <div class="sectionTitle">4/4 Bar Grid</div>
     <div class="timelineWrap">
       <div class="timeline" id="timeline">
         <div class="track" id="track"></div>
-        <div class="playhead"></div>
+        <div class="centerFocus"></div>
       </div>
     </div>
     <div class="timelineFooter">
-      <span>← Earlier</span>
-      <span>Playback position</span>
-      <span>Later →</span>
+      <span>← Earlier beats</span>
+      <span>Active 4/4 beat</span>
+      <span>Upcoming beats →</span>
     </div>
     <div class="legend">
-      <span><i class="dot"></i> Beat 1 accent / measure boundary</span>
+      <span><i class="dot"></i> 4 beats per 4/4 bar • Root chords favor beats 1 &amp; 4</span>
     </div>
     <div class="status" id="timelineStatus">
-      Beat groups are 4 beats per measure. Chord blocks follow detected changes.
+      4/4 bar cells scroll with playback. Root chords lock mainly on beats 1 and 4 when harmonic shift is clear.
     </div>
   </div>
 
@@ -208,7 +218,7 @@ button:disabled { opacity:.5 }
         <strong id="detected">—</strong>
       </div>
       <div class="stat">
-        <label>Beat</label>
+        <label>Beat (4/4)</label>
         <strong id="beatNow">—</strong>
       </div>
     </div>
@@ -231,20 +241,20 @@ let bpm = 120, originalBpm = 120;
 let playbackRate = 1;
 let beatOrigin = 0;
 let metroOn = false, metroTimer = null;
-let beatCounter = 0;
+let lastMetroBeatIndex = null;
 let chordTimer = null, renderTimer = null;
-let currentChord = '';
-let chordSamples = [];
-let chordSegments = [];
-let lastStableChord = '';
-let stableCount = 0;
-let chordCandidate = '';
+
+// Root-only chord tracking state
+let activeRoot = '';
+let beatRoots = new Map(); // absolute beat index -> root note name
+let candidateRoot = '';
 let candidateCount = 0;
+
 let loaded = false;
 let audioBuffer = null;
 let objectURL = null;
-let timelinePixelsPerSecond = 95;
-let beatOffset = 0;
+let cellWidth = 76;
+let cellGap = 6;
 
 function timeText(sec) {
   if (!Number.isFinite(sec)) return '0:00';
@@ -278,7 +288,7 @@ function ensureAudioContext() {
   ctx = new (window.AudioContext || window.webkitAudioContext)();
   analyser = ctx.createAnalyser();
   analyser.fftSize = 8192;
-  analyser.smoothingTimeConstant = 0.65;
+  analyser.smoothingTimeConstant = 0.7;
   source = ctx.createMediaElementSource(audio);
   source.connect(analyser);
   analyser.connect(ctx.destination);
@@ -302,10 +312,10 @@ fileInput.onchange = async () => {
   $('detected').textContent = '…';
   $('beatNow').textContent = '—';
 
-  chordSamples = [];
-  chordSegments = [];
-  lastStableChord = '';
-  currentChord = '';
+  beatRoots.clear();
+  activeRoot = '';
+  candidateRoot = '';
+  candidateCount = 0;
   beatOrigin = 0;
   loaded = true;
 
@@ -322,7 +332,7 @@ fileInput.onchange = async () => {
       $('bpmStatus').textContent =
         'Estimated tempo: '+result.bpm+' BPM • '+tempoName(result.bpm);
       $('analysisStatus').textContent =
-        'Estimated beat period: '+(60/result.bpm).toFixed(3)+' seconds';
+        '4/4 beat period: '+(60/result.bpm).toFixed(3)+' seconds';
     } else {
       $('bpmStatus').textContent = 'Could not confidently estimate tempo. Defaulting to 120 BPM.';
       originalBpm = bpm = 120;
@@ -352,12 +362,14 @@ $('play').onclick = async () => {
     audio.pause();
     $('play').textContent = '▶ Play';
     stopLiveAnalysis();
+    renderTimeline();
   }
 };
 
 $('stop').onclick = () => {
   audio.pause();
   audio.currentTime = 0;
+  lastMetroBeatIndex = null;
   $('play').textContent = '▶ Play';
   stopLiveAnalysis();
   renderTimeline();
@@ -366,6 +378,7 @@ $('stop').onclick = () => {
 audio.onended = () => {
   $('play').textContent = '▶ Play';
   stopLiveAnalysis();
+  renderTimeline();
 };
 
 $('minus').onclick = () => adjustTempo(-1);
@@ -377,12 +390,13 @@ function adjustTempo(delta) {
   playbackRate = bpm/originalBpm;
   audio.playbackRate = playbackRate;
   updateTempoUI();
-  if(metroOn) restartMetronome();
+  renderTimeline();
 }
 
 $('metro').onclick = async () => {
   metroOn = !metroOn;
   $('metro').textContent = metroOn ? 'Metronome ON' : 'Metronome OFF';
+  lastMetroBeatIndex = null;
   ensureAudioContext();
   if(ctx.state==='suspended') await ctx.resume();
   if(metroOn) restartMetronome();
@@ -393,289 +407,293 @@ function restartMetronome() {
   stopMetronome();
   if(!metroOn) return;
   metroTimer = setInterval(() => {
-    const beatNum = getBeatAtTime(audio.currentTime);
-    click(beatNum===0);
-  }, 35);
+    if(audio.paused) return;
+    const beatSec = 60/originalBpm;
+    const absBeat = Math.floor((audio.currentTime - beatOrigin) / beatSec);
+    if(absBeat !== lastMetroBeatIndex) {
+      lastMetroBeatIndex = absBeat;
+      const beatInBar = ((absBeat % 4) + 4) % 4;
+      click(beatInBar === 0);
+    }
+  }, 20);
 }
 
 function stopMetronome() {
   if(metroTimer) clearInterval(metroTimer);
-  metroTimer=null;
+  metroTimer = null;
+  lastMetroBeatIndex = null;
 }
 
 function click(accent) {
   if(!ctx) return;
-  const osc=ctx.createOscillator();
-  const gain=ctx.createGain();
-  osc.type='sine';
-  osc.frequency.value=accent?1250:850;
-  gain.gain.setValueAtTime(.0001,ctx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(accent?.17:.10,ctx.currentTime+.005);
-  gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.065);
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.value = accent ? 1250 : 850;
+  gain.gain.setValueAtTime(.0001, ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(accent ? .17 : .10, ctx.currentTime + .005);
+  gain.gain.exponentialRampToValueAtTime(.0001, ctx.currentTime + .065);
   osc.connect(gain);
   gain.connect(ctx.destination);
   osc.start();
-  osc.stop(ctx.currentTime+.075);
+  osc.stop(ctx.currentTime + .075);
 }
 
-/* ===== BEAT ANALYSIS ===== */
+/* ===== BEAT ANALYSIS (4/4) ===== */
 
 function analyzeBpm(buffer) {
-  const sr=buffer.sampleRate;
-  const length=buffer.length;
-  const hop=512;
-  const mono=new Float32Array(length);
+  const sr = buffer.sampleRate;
+  const length = buffer.length;
+  const hop = 512;
+  const mono = new Float32Array(length);
   for(let c=0;c<buffer.numberOfChannels;c++) {
-    const data=buffer.getChannelData(c);
-    for(let i=0;i<length;i++) mono[i]+=data[i]/buffer.numberOfChannels;
+    const data = buffer.getChannelData(c);
+    for(let i=0;i<length;i++) mono[i] += data[i]/buffer.numberOfChannels;
   }
 
-  const envelope=[];
+  const envelope = [];
   for(let i=0;i<length-hop;i+=hop) {
-    let sum=0;
+    let sum = 0;
     for(let j=0;j<hop;j+=4) {
-      const x=mono[i+j];
-      sum+=x*x;
+      const x = mono[i+j];
+      sum += x*x;
     }
     envelope.push(Math.sqrt(sum/(hop/4)));
   }
   if(envelope.length<100) return null;
 
-  // Positive energy differences form a rough onset novelty curve.
-  const novelty=new Float32Array(envelope.length);
+  const novelty = new Float32Array(envelope.length);
   for(let i=1;i<envelope.length;i++) {
-    novelty[i]=Math.max(0,envelope[i]-envelope[i-1]);
+    novelty[i] = Math.max(0, envelope[i] - envelope[i-1]);
   }
 
-  // Normalize and remove local DC bias.
-  const smooth=new Float32Array(novelty.length);
+  const smooth = new Float32Array(novelty.length);
   for(let i=2;i<novelty.length-2;i++) {
-    smooth[i]=(novelty[i-2]+novelty[i-1]+novelty[i]+novelty[i+1]+novelty[i+2])/5;
+    smooth[i] = (novelty[i-2] + novelty[i-1] + novelty[i] + novelty[i+1] + novelty[i+2])/5;
   }
 
-  const frameRate=sr/hop;
-  const minBpm=65, maxBpm=180;
-  const minLag=Math.floor(frameRate*60/maxBpm);
-  const maxLag=Math.ceil(frameRate*60/minBpm);
-  let scores=[];
+  const frameRate = sr/hop;
+  const minBpm = 65, maxBpm = 180;
+  const minLag = Math.floor(frameRate*60/maxBpm);
+  const maxLag = Math.ceil(frameRate*60/minBpm);
+  let scores = [];
   for(let lag=minLag;lag<=maxLag;lag++) {
-    let score=0;
-    for(let i=lag;i<smooth.length;i++) score+=smooth[i]*smooth[i-lag];
-    scores.push({lag,score});
+    let score = 0;
+    for(let i=lag;i<smooth.length;i++) score += smooth[i]*smooth[i-lag];
+    scores.push({lag, score});
   }
-  scores.sort((a,b)=>b.score-a.score);
+  scores.sort((a,b) => b.score - a.score);
   if(!scores.length || !scores[0].score) return null;
 
-  // Check half/double tempo candidates, favoring plausible rhythmic pulse.
-  const raw=60*frameRate/scores[0].lag;
-  let estimate=raw;
-  while(estimate<70) estimate*=2;
-  while(estimate>175) estimate/=2;
-  estimate=Math.round(estimate);
+  const raw = 60*frameRate/scores[0].lag;
+  let estimate = raw;
+  while(estimate<70) estimate *= 2;
+  while(estimate>175) estimate /= 2;
+  estimate = Math.round(estimate);
 
-  const lag=60*frameRate/estimate;
-  // Find strongest onset phase in first several seconds.
-  const period=Math.max(1,Math.round(lag));
-  const maxPhase=Math.min(period,Math.floor(frameRate*8));
-  let bestPhase=0,bestPhaseScore=-Infinity;
+  const lag = 60*frameRate/estimate;
+  const period = Math.max(1, Math.round(lag));
+  const maxPhase = Math.min(period, Math.floor(frameRate*8));
+  let bestPhase = 0, bestPhaseScore = -Infinity;
   for(let p=0;p<maxPhase;p++) {
-    let sc=0;
-    for(let i=p;i<smooth.length;i+=period) sc+=smooth[i];
-    if(sc>bestPhaseScore) { bestPhaseScore=sc;bestPhase=p; }
+    let sc = 0;
+    for(let i=p;i<smooth.length;i+=period) sc += smooth[i];
+    if(sc > bestPhaseScore) { bestPhaseScore = sc; bestPhase = p; }
   }
-  return {bpm:estimate,phase:bestPhase/frameRate};
+  return {bpm:estimate, phase:bestPhase/frameRate};
 }
 
-function getBeatAtTime(t) {
-  const beatSeconds=60/bpm;
-  let n=Math.floor((t-beatOrigin)/beatSeconds);
-  return ((n%4)+4)%4;
+function getBeatPosition(t) {
+  const beatSec = 60/originalBpm;
+  const exactBeat = (t - beatOrigin) / beatSec;
+  const absBeat = Math.floor(exactBeat);
+  const beatInBar = ((absBeat % 4) + 4) % 4; // 0=Beat 1, 1=Beat 2, 2=Beat 3, 3=Beat 4
+  const fracInBeat = exactBeat - absBeat;
+  return {exactBeat, absBeat, beatInBar, fracInBeat};
 }
 
-/* ===== CHORD ANALYSIS ===== */
+/* ===== ROOT-ONLY CHORD DETECTION (FAVORING BEATS 1 & 4) ===== */
 
-const templates=[
-  {suffix:'', intervals:[0,4,7]},
-  {suffix:'m', intervals:[0,3,7]},
-  {suffix:'7', intervals:[0,4,7,10]},
-  {suffix:'maj7', intervals:[0,4,7,11]},
-  {suffix:'m7', intervals:[0,3,7,10]},
-  {suffix:'sus2', intervals:[0,2,7]},
-  {suffix:'sus4', intervals:[0,5,7]},
-  {suffix:'dim', intervals:[0,3,6]},
-  {suffix:'aug', intervals:[0,4,8]}
-];
-
-function detectChord() {
+function detectRootChord() {
   if(!analyser || audio.paused) return null;
-  const bins=new Float32Array(analyser.frequencyBinCount);
+  const bins = new Float32Array(analyser.frequencyBinCount);
   analyser.getFloatFrequencyData(bins);
-  const chroma=new Float64Array(12);
 
-  // Collect spectral energy by pitch class.
+  // Pitch class energy with bass/root weighting (65 Hz - 900 Hz)
+  const rootChroma = new Float64Array(12);
   for(let bin=2;bin<bins.length;bin++) {
-    const freq=bin*ctx.sampleRate/analyser.fftSize;
-    if(freq<65 || freq>1500) continue;
-    const db=bins[bin];
-    if(!isFinite(db) || db<-90) continue;
-    const amp=Math.pow(10,db/20);
-    const midi=69+12*Math.log2(freq/440);
-    const rounded=Math.round(midi);
-    const pc=((rounded%12)+12)%12;
-    const distance=Math.abs(midi-rounded);
-    const weight=Math.max(0,1-distance);
-    chroma[pc]+=amp*weight;
+    const freq = bin * ctx.sampleRate / analyser.fftSize;
+    if(freq < 65 || freq > 900) continue;
+    const db = bins[bin];
+    if(!isFinite(db) || db < -85) continue;
+    const amp = Math.pow(10, db/20);
+    const midi = 69 + 12 * Math.log2(freq/440);
+    const rounded = Math.round(midi);
+    const pc = ((rounded % 12) + 12) % 12;
+    const distance = Math.abs(midi - rounded);
+    const pitchWeight = Math.max(0, 1 - distance);
+    // Low frequencies strongly anchor the root note
+    const bassBoost = freq < 260 ? 1.85 : 1.0;
+    rootChroma[pc] += amp * pitchWeight * bassBoost;
   }
 
-  // Light smoothing between neighboring pitch classes to tolerate tuning.
-  const smooth=new Float64Array(12);
-  for(let i=0;i<12;i++) {
-    smooth[i]=chroma[i]*.7+chroma[(i+11)%12]*.15+chroma[(i+1)%12]*.15;
-  }
-  const sum=smooth.reduce((a,b)=>a+b,0);
-  if(sum<1e-8) return null;
+  const total = rootChroma.reduce((a,b) => a+b, 0);
+  if(total < 1e-7) return null;
 
-  // Normalize chroma for chord-template scoring.
-  const norm=smooth.map(x=>x/sum);
-  let best=null,bestScore=-Infinity,second=-Infinity;
-  for(let root=0;root<12;root++) {
-    for(const t of templates) {
-      let score=0;
-      const chordNotes=t.intervals.map(i=>(root+i)%12);
-      for(let pc=0;pc<12;pc++) {
-        if(chordNotes.includes(pc)) score+=norm[pc];
-        else score-=norm[pc]*.22;
-      }
-      // Reward root slightly, but not excessively.
-      score+=norm[root]*.12;
-      if(score>bestScore) {
-        second=bestScore;
-        bestScore=score;
-        best={root,suffix:t.suffix};
-      } else if(score>second) second=score;
+  // Score each note as a root using root weight + fifth support, penalizing non-root noise
+  let bestPc = 0, bestScore = -Infinity, secondScore = -Infinity;
+  for(let pc=0;pc<12;pc++) {
+    const fifth = (pc + 7) % 12;
+    const score =
+      (rootChroma[pc] * 1.35 + rootChroma[fifth] * 0.35 - total * 0.25) / total;
+    if(score > bestScore) {
+      secondScore = bestScore;
+      bestScore = score;
+      bestPc = pc;
+    } else if(score > secondScore) {
+      secondScore = score;
     }
   }
-  if(!best) return null;
+
   return {
-    name:noteNames[best.root]+best.suffix,
-    score:bestScore,
-    clarity:Math.max(0,bestScore-second)
+    root: noteNames[bestPc],
+    clarity: bestScore - secondScore
   };
 }
 
 function startLiveAnalysis() {
   stopLiveAnalysis();
-  chordTimer=setInterval(() => {
-    const detected=detectChord();
+  chordTimer = setInterval(() => {
+    const detected = detectRootChord();
     if(!detected) return;
-    $('chordInfo').textContent='Live chroma estimate • '+timeText(audio.currentTime);
-    $('chord').textContent=detected.name;
 
-    // Require repeated candidate samples to reduce rapid false chord changes.
-    if(detected.name===chordCandidate) candidateCount++;
-    else { chordCandidate=detected.name;candidateCount=1; }
+    const pos = getBeatPosition(audio.currentTime);
+    const isBeat1Or4 = pos.beatInBar === 0 || pos.beatInBar === 3;
+    const nearBoundary = pos.fracInBeat < 0.38 || pos.fracInBeat > 0.78;
 
-    if(candidateCount>=2 && detected.name!==lastStableChord) {
-      lastStableChord=detected.name;
-      addChordSegment(detected.name,audio.currentTime);
+    // Root chords mostly appear on beat 1 and beat 4, though strong shifts on 2/3 can still pass
+    const requiredClarity = isBeat1Or4 ? 0.04 : 0.14;
+    const requiredMatches = (isBeat1Or4 && nearBoundary) ? 1 : 3;
+
+    if(detected.clarity >= requiredClarity) {
+      if(detected.root === candidateRoot) candidateCount++;
+      else { candidateRoot = detected.root; candidateCount = 1; }
+
+      if(candidateCount >= requiredMatches && detected.root !== activeRoot) {
+        activeRoot = detected.root;
+        beatRoots.set(pos.absBeat, activeRoot);
+        $('chord').textContent = activeRoot;
+        $('chordInfo').textContent =
+          'Root on Beat ' + (pos.beatInBar + 1) + ' • ' + timeText(audio.currentTime);
+      } else if(activeRoot) {
+        $('chordInfo').textContent =
+          'Root ' + activeRoot + ' • Beat ' + (pos.beatInBar + 1) + '/4';
+      }
     }
-  },350);
+  }, 140);
 
-  renderTimer=setInterval(renderTimeline,45);
+  renderTimer = setInterval(renderTimeline, 40);
 }
 
 function stopLiveAnalysis() {
   if(chordTimer) clearInterval(chordTimer);
   if(renderTimer) clearInterval(renderTimer);
-  chordTimer=renderTimer=null;
+  chordTimer = null;
+  renderTimer = null;
 }
 
-function addChordSegment(name,time) {
-  if(chordSegments.length && chordSegments[chordSegments.length-1].name===name) return;
-  chordSegments.push({name,time});
-  $('timelineStatus').textContent='Detected chord changes: '+chordSegments.length;
-}
+/* ===== MOISES-STYLE 4/4 BAR RENDERER ===== */
 
-/* ===== SCROLLING TIMELINE ===== */
+function getRootAtBeat(absBeat) {
+  if(beatRoots.has(absBeat)) return beatRoots.get(absBeat);
+  // Look back to most recent locked root within the last 16 beats
+  for(let b=absBeat-1;b>=absBeat-16;b--) {
+    if(beatRoots.has(b)) return beatRoots.get(b);
+  }
+  return activeRoot || '';
+}
 
 function renderTimeline() {
-  const track=$('track');
-  const width=$('timeline').clientWidth;
+  const track = $('track');
+  const width = $('timeline').clientWidth;
   if(!width) return;
-  const center=width/2;
-  const pxPerSec=timelinePixelsPerSecond;
-  const now=audio.currentTime||0;
-  const beatSec=60/bpm;
-  const start=now-(center/pxPerSec)-beatSec*8;
-  const end=now+(center/pxPerSec)+beatSec*8;
-  track.innerHTML='';
 
-  // Draw continuous beat marks; groups of four are visually separated.
-  const firstBeat=Math.floor((start-beatOrigin)/beatSec);
-  const lastBeat=Math.ceil((end-beatOrigin)/beatSec);
-  for(let n=firstBeat;n<=lastBeat;n++) {
-    const t=beatOrigin+n*beatSec;
-    const x=center+(t-now)*pxPerSec;
-    if(x<-10 || x>width+10) continue;
-    const beatNum=((n%4)+4)%4;
-    const mark=document.createElement('div');
-    mark.className='beatMark'+(beatNum===0?' down':'');
-    mark.style.left=x+'px';
-    track.appendChild(mark);
+  const now = audio.currentTime || 0;
+  const pos = getBeatPosition(now);
+  const step = cellWidth + cellGap;
+  const center = width / 2;
 
-    const label=document.createElement('div');
-    label.className='beatNum';
-    label.style.left=x+'px';
-    label.textContent=beatNum+1;
-    track.appendChild(label);
+  // Scroll smoothly by fractional beat offset so the current beat sits under the center frame
+  const currentBeatCenterX = center;
+  const offsetBeats = pos.exactBeat - Math.floor(pos.exactBeat);
+  const visibleRadiusBeats = Math.ceil(width / step) + 3;
+  const startBeat = pos.absBeat - visibleRadiusBeats;
+  const endBeat = pos.absBeat + visibleRadiusBeats;
+
+  track.innerHTML = '';
+
+  for(let b=startBeat;b<=endBeat;b++) {
+    const relBeat = b - pos.absBeat - offsetBeats;
+    const x = currentBeatCenterX + relBeat * step - (cellWidth / 2);
+    if(x + cellWidth < -20 || x > width + 20) continue;
+
+    const beatInBar = ((b % 4) + 4) % 4;
+    const isActive = (b === pos.absBeat && !audio.paused) || (b === pos.absBeat && now > 0);
+    const cell = document.createElement('div');
+    cell.className =
+      'beatCell' +
+      (beatInBar === 0 ? ' downbeat' : '') +
+      (isActive && b === pos.absBeat ? ' active' : '');
+    cell.style.left = x + 'px';
+    cell.style.width = cellWidth + 'px';
+
+    // Show root chord on the beat cell where it occurs (mostly beat 1 or beat 4)
+    const rootHere = beatRoots.get(b) || (b === pos.absBeat ? activeRoot : '');
+    const chordEl = document.createElement('div');
+    chordEl.className = 'cellChord';
+    chordEl.textContent = rootHere || '';
+    cell.appendChild(chordEl);
+
+    const idxEl = document.createElement('div');
+    idxEl.className = 'cellBeatIdx';
+    idxEl.textContent = (beatInBar + 1);
+    cell.appendChild(idxEl);
+
+    track.appendChild(cell);
   }
 
-  // Chord rectangles span between the detected change timestamps.
-  for(let i=0;i<chordSegments.length;i++) {
-    const seg=chordSegments[i];
-    const next=chordSegments[i+1];
-    const segStart=seg.time;
-    const segEnd=next?next.time:now;
-    if(segEnd<=start || segStart>=end) continue;
-
-    const left=center+(segStart-now)*pxPerSec;
-    const right=center+(segEnd-now)*pxPerSec;
-    const visibleLeft=Math.max(0,left);
-    const visibleRight=Math.min(width,right);
-    const w=visibleRight-visibleLeft;
-    if(w<2) continue;
-
-    const block=document.createElement('div');
-    block.className='chordBlock';
-    block.style.left=visibleLeft+'px';
-    block.style.width=w+'px';
-    block.textContent=seg.name;
-    track.appendChild(block);
-  }
+  $('beatNow').textContent = (pos.beatInBar + 1) + ' / 4';
+  $('timelineStatus').textContent =
+    'Measure ' + (Math.floor(pos.absBeat / 4) + 1) +
+    ' • Beat ' + (pos.beatInBar + 1) + ' of 4' +
+    (activeRoot ? ' • Root: ' + activeRoot : '');
 }
 
 audio.ontimeupdate = () => {
   if(!audio.duration) return;
-  $('seek').value=audio.currentTime/audio.duration*1000;
-  $('current').textContent=timeText(audio.currentTime);
-  $('total').textContent=timeText(audio.duration);
-  const b=getBeatAtTime(audio.currentTime);
-  $('beatNow').textContent=(b+1)+' / 4';
+  $('seek').value = audio.currentTime / audio.duration * 1000;
+  $('current').textContent = timeText(audio.currentTime);
+  $('total').textContent = timeText(audio.duration);
 };
 
-$('seek').oninput=()=>{
-  if(audio.duration) audio.currentTime=audio.duration*($('seek').value/1000);
+$('seek').oninput = () => {
+  if(audio.duration) {
+    audio.currentTime = audio.duration * ($('seek').value / 1000);
+    lastMetroBeatIndex = null;
+    renderTimeline();
+  }
 };
 
 function stopEverything() {
   audio.pause();
   stopLiveAnalysis();
   stopMetronome();
-  metroOn=false;
-  $('metro').textContent='Metronome OFF';
-  $('play').textContent='▶ Play';
+  metroOn = false;
+  $('metro').textContent = 'Metronome OFF';
+  $('play').textContent = '▶ Play';
 }
-window.addEventListener('resize',renderTimeline);
+
+window.addEventListener('resize', renderTimeline);
 updateTempoUI();
 renderTimeline();
 })();
