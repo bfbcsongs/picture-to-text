@@ -50,7 +50,6 @@
       color: var(--warn);
     }
     .badge.ok { color: var(--ok); }
-    .badge.rec { color: #fff; background: var(--rec); }
     .box {
       background: #0f172a;
       border: 1px solid #334155;
@@ -127,7 +126,7 @@
         <button id="connectBtn" type="button">Connect / Refresh</button>
         <button id="learnBtn" class="secondary" type="button">Learn Key (C2=36)</button>
       </div>
-      <div id="midiStatus" class="status-line">Toggle Key: C2 (MIDI 36) — Press to Play / Pause</div>
+      <div id="midiStatus" class="status-line">Toggle Key: C2 (MIDI 36) — On / Off</div>
     </div>
 
     <div class="box">
@@ -159,14 +158,14 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "paulm_psr_c2_toggle_rec_v1";
+    const STORAGE_KEY = "paulm_psr_c2_toggle_rec_v2";
 
     const audio = new Audio();
     audio.preload = "auto";
-    audio.crossOrigin = "anonymous";
 
     const recPlayer = new Audio();
     recPlayer.preload = "auto";
+    recPlayer.playsInline = true;
 
     let audioCtx = null;
     let mediaSource = null;
@@ -179,7 +178,7 @@
     let learnMode = false;
 
     const state = {
-      toggleNote: 36, // C2 in standard MIDI
+      toggleNote: 36,
       trackName: ""
     };
 
@@ -230,14 +229,14 @@
         : "Learn Key (" + name + "=" + state.toggleNote + ")";
     }
 
-    function ensureAudioGraph() {
+    async function ensureAudioGraph() {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextClass) return;
+      if (!AudioContextClass) return null;
       if (!audioCtx) {
         audioCtx = new AudioContextClass();
       }
       if (audioCtx.state === "suspended") {
-        audioCtx.resume();
+        await audioCtx.resume();
       }
       if (!mediaSource) {
         mediaSource = audioCtx.createMediaElementSource(audio);
@@ -245,6 +244,7 @@
         mediaSource.connect(audioCtx.destination);
         mediaSource.connect(recDest);
       }
+      return recDest;
     }
 
     async function toggleMp3OnOff() {
@@ -252,7 +252,7 @@
         el.debugLog.textContent = "C2 pressed, pero wala pang napiling MP3 file.";
         return;
       }
-      ensureAudioGraph();
+      await ensureAudioGraph();
       try {
         if (audio.paused) {
           await audio.play();
@@ -349,9 +349,23 @@
       }
     }
 
-    function startRecording() {
-      ensureAudioGraph();
-      if (!recDest || !recDest.stream) {
+    function pickSupportedMimeType() {
+      if (typeof MediaRecorder === "undefined" || !MediaRecorder.isTypeSupported) return "";
+      const types = [
+        "audio/webm;codecs=opus",
+        "audio/webm",
+        "audio/mp4",
+        "audio/ogg;codecs=opus"
+      ];
+      for (const t of types) {
+        if (MediaRecorder.isTypeSupported(t)) return t;
+      }
+      return "";
+    }
+
+    async function startRecording() {
+      const dest = await ensureAudioGraph();
+      if (!dest || !dest.stream) {
         el.recStatus.textContent = "Audio stream not ready.";
         return;
       }
@@ -361,10 +375,14 @@
       }
 
       recChunks = [];
+      const mimeType = pickSupportedMimeType();
+
       try {
-        mediaRecorder = new MediaRecorder(recDest.stream);
+        mediaRecorder = mimeType
+          ? new MediaRecorder(dest.stream, { mimeType })
+          : new MediaRecorder(dest.stream);
       } catch (err) {
-        el.recStatus.textContent = "Recorder not supported: " + err.message;
+        el.recStatus.textContent = "Recorder error: " + err.message;
         return;
       }
 
@@ -374,22 +392,29 @@
 
       mediaRecorder.onstop = () => {
         if (recordedBlobUrl) URL.revokeObjectURL(recordedBlobUrl);
+        const totalBytes = recChunks.reduce((sum, item) => sum + item.size, 0);
+        if (totalBytes === 0) {
+          recPlayer.removeAttribute("src");
+          el.recStatus.textContent = "Walang audio data na nakuha (0 KB). Siguraduhing tumutugtog ang audio habang nagre-record.";
+          return;
+        }
         const blob = new Blob(recChunks, { type: mediaRecorder.mimeType || "audio/webm" });
         recordedBlobUrl = URL.createObjectURL(blob);
         recPlayer.src = recordedBlobUrl;
-        el.recStatus.textContent = "Recording saved (" + Math.round(blob.size / 1024) + " KB). Ready to Play Rec.";
+        recPlayer.load();
+        el.recStatus.textContent = "Recording saved (" + Math.max(1, Math.round(blob.size / 1024)) + " KB). Ready to Play Rec.";
       };
 
-      mediaRecorder.start();
-      el.recStatus.textContent = "Recording audio stream... Press Stop Rec when done.";
+      mediaRecorder.start(250);
+      el.recStatus.textContent = "Recording... Patugtugin ang MP3/audio, tapos pindutin ang Stop Rec.";
     }
 
     function stopRecording() {
       if (mediaRecorder && mediaRecorder.state === "recording") {
         mediaRecorder.stop();
-        el.recStatus.textContent = "Finalizing recording...";
+        el.recStatus.textContent = "Stopping recording...";
       } else {
-        el.recStatus.textContent = "Not currently recording.";
+        el.recStatus.textContent = "Not recording right now.";
       }
     }
 
@@ -415,7 +440,7 @@
       updateToggleLabel();
     });
 
-    el.mp3File.addEventListener("change", (e) => {
+    el.mp3File.addEventListener("change", async (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       if (audio.src && audio.src.startsWith("blob:")) {
@@ -425,7 +450,7 @@
       state.trackName = file.name;
       saveState();
       el.trackName.textContent = "Loaded: " + file.name;
-      ensureAudioGraph();
+      await ensureAudioGraph();
       el.debugLog.textContent = "Ready. Press " + noteNumberToName(state.toggleNote) + " for On/Off.";
     });
 
