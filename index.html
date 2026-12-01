@@ -55,6 +55,15 @@
   .hint-bar { font-size: 10px; color: #8b949e; text-align: center; margin-top: 5px; }
   .hint-bar b { color: #00d2d3; }
 
+  /* Tempo / Allegro Bar */
+  .tempo-bar { display: flex; justify-content: space-between; align-items: center; background: #1c2128; border: 1px solid #2d333b; border-radius: 8px; padding: 7px 9px; margin-bottom: 10px; gap: 8px; }
+  .tempo-info { display: flex; align-items: center; gap: 6px; font-size: 11px; font-variant-numeric: tabular-nums; }
+  .tempo-badge { background: #262c36; color: #00d2d3; border: 1px solid #363e4d; padding: 2px 7px; border-radius: 5px; font-size: 10px; font-weight: 800; letter-spacing: 0.4px; }
+  .tempo-badge.allegro { background: rgba(255, 71, 87, 0.16); color: #ff6b81; border-color: #ff4757; }
+  .allegro-btn { background: #ff4757; color: #fff; border: none; border-radius: 6px; padding: 6px 10px; font-size: 11px; font-weight: 800; cursor: pointer; }
+  .allegro-btn.active { background: #ff6b81; color: #0d1117; box-shadow: 0 0 8px rgba(255,71,87,0.45); }
+  .allegro-btn:active { transform: scale(0.97); }
+
   /* Transport & Live Tap-to-Mark Controls */
   .transport { display: grid; grid-template-columns: 1fr 1.6fr auto; gap: 6px; margin-bottom: 10px; }
   .btn { border: none; padding: 11px 8px; border-radius: 7px; font-size: 12px; font-weight: 800; cursor: pointer; color: #fff; }
@@ -67,7 +76,7 @@
 
   /* 4-Bar Grid */
   .grid-label { font-size: 11px; color: #8b949e; margin-bottom: 6px; display: flex; justify-content: space-between; }
-  .bars-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; max-height: calc(100vh - 305px); min-height: 140px; overflow-y: auto; padding-bottom: 16px; }
+  .bars-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; max-height: calc(100vh - 348px); min-height: 130px; overflow-y: auto; padding-bottom: 16px; }
   .bar-card { background: #1c2128; border: 1px solid #2d333b; border-radius: 7px; padding: 9px 6px; text-align: center; cursor: pointer; }
   .bar-card:active { transform: scale(0.97); }
   .bar-card.current { background: #1f2d3d; border: 2px solid #00d2d3; }
@@ -114,6 +123,14 @@
     <div class="hint-bar" id="hintBar">Playing: tap <b>TAP 4-BAR</b> on Beat 1 • Paused: tap wave to add or select mark</div>
   </div>
 
+  <div class="tempo-bar">
+    <div class="tempo-info">
+      <span class="tempo-badge" id="tempoBadge">FREE TAP</span>
+      <span id="tempoReadout">120–168 BPM</span>
+    </div>
+    <button class="allegro-btn" id="allegroBtn" onclick="toggleAllegro()">ALLEGRO (136)</button>
+  </div>
+
   <div class="transport">
     <button class="btn play-btn" id="playBtn" onclick="togglePlay()">PLAY</button>
     <button class="btn tap-mark-btn" onclick="tapMarkLive()">TAP 4-BAR START</button>
@@ -131,6 +148,8 @@
   <div class="credit">created by paulm</div>
 
 <script>
+  const ALLEGRO_BPM = 136; // Classic Allegro range is ~120-168 BPM; 136 BPM is a lively default Allegro
+
   let audioCtx = null;
   let gainNode = null;
   let audioBuffer = null;
@@ -140,11 +159,12 @@
   let pauseOffset = 0;
 
   let currentFileKey = '';
-  let marks = []; // sorted array of timestamps (seconds) marking start of each 4-bar block
+  let marks = [];
   let selectedMarkIdx = -1;
   let barBlocks = [];
   let wavePeaks = [];
   let zoomLevel = 1.0;
+  let isAllegroMode = false;
   let animFrameId = null;
 
   let isPointerDown = false;
@@ -159,6 +179,9 @@
   const waveCanvas = document.getElementById('waveCanvas');
   const waveCtx = waveCanvas.getContext('2d');
   const delMarkBtn = document.getElementById('delMarkBtn');
+  const allegroBtn = document.getElementById('allegroBtn');
+  const tempoBadge = document.getElementById('tempoBadge');
+  const tempoReadout = document.getElementById('tempoReadout');
 
   function ensureAudio() {
     if (!audioCtx) {
@@ -197,16 +220,40 @@
       const d = JSON.parse(saved);
       marks = Array.isArray(d.marks) ? d.marks.filter(t => t >= 0 && t <= audioBuffer.duration) : [];
       zoomLevel = Math.max(0.25, Math.min(12, parseFloat(d.zoomLevel) || 1.0));
+      isAllegroMode = Boolean(d.isAllegroMode);
     } else {
       marks = [];
       zoomLevel = 1.0;
+      isAllegroMode = false;
     }
 
+    syncTempoUI();
     document.getElementById('zoomVal').textContent = zoomLevel.toFixed(1) + 'x';
     rebuildBlocks();
     updateTimeReadout(0);
     drawTimeline(0);
   });
+
+  function toggleAllegro() {
+    isAllegroMode = !isAllegroMode;
+    syncTempoUI();
+    rebuildBlocks();
+    saveState();
+  }
+
+  function syncTempoUI() {
+    if (isAllegroMode) {
+      allegroBtn.classList.add('active');
+      tempoBadge.classList.add('allegro');
+      tempoBadge.textContent = 'ALLEGRO';
+      tempoReadout.textContent = ALLEGRO_BPM + ' BPM (4/4)';
+    } else {
+      allegroBtn.classList.remove('active');
+      tempoBadge.classList.remove('allegro');
+      tempoBadge.textContent = 'FREE TAP';
+      tempoReadout.textContent = 'Allegro: 120–168 BPM';
+    }
+  }
 
   function computeWaveformPeaks(buffer, numBars) {
     const ch0 = buffer.getChannelData(0);
@@ -277,7 +324,6 @@
     const midY = trackTop + (trackHeight / 2);
     const timeToX = (t) => centerX + (t - playheadSec) * pps;
 
-    // Top Ruler
     waveCtx.fillStyle = '#141920';
     waveCtx.fillRect(0, 0, w, rulerHeight);
 
@@ -308,11 +354,9 @@
       waveCtx.fillText(label, x, 10);
     }
 
-    // Track Lane
     waveCtx.fillStyle = '#0d1117';
     waveCtx.fillRect(0, trackTop, w, trackHeight);
 
-    // Alternating subtle shading per marked 4-bar block
     for (let i = 0; i < barBlocks.length; i++) {
       const b = barBlocks[i];
       const sx = timeToX(b.startTime);
@@ -322,7 +366,6 @@
       waveCtx.fillRect(sx, trackTop, Math.max(0, ex - sx), trackHeight);
     }
 
-    // Visible Waveform Bars
     const visibleStartSec = Math.max(0, playheadSec - (centerX / pps) - 1);
     const visibleEndSec = Math.min(dur, playheadSec + ((w - centerX) / pps) + 1);
     const startIdx = Math.max(0, Math.floor((visibleStartSec / dur) * wavePeaks.length));
@@ -338,7 +381,6 @@
       waveCtx.fillRect(x - (barWidth / 2), midY - amp, barWidth, amp * 2);
     }
 
-    // Draw Each 4-Bar Start Mark
     for (let i = 0; i < marks.length; i++) {
       const mx = timeToX(marks[i]);
       if (mx < -20 || mx > w + 20) continue;
@@ -351,7 +393,6 @@
       waveCtx.lineTo(mx, h);
       waveCtx.stroke();
 
-      // Small top badge on mark
       waveCtx.fillStyle = isSelected ? '#ff4757' : '#3fb950';
       waveCtx.fillRect(mx - 8, trackTop, 16, 12);
       waveCtx.fillStyle = '#0d1117';
@@ -360,7 +401,6 @@
       waveCtx.fillText((i + 1).toString(), mx, trackTop + 9);
     }
 
-    // Fixed Center Playhead (White)
     waveCtx.strokeStyle = '#ffffff';
     waveCtx.lineWidth = 2;
     waveCtx.beginPath();
@@ -391,7 +431,6 @@
     delMarkBtn.style.display = 'none';
   }
 
-  // Waveform Pointer Handling: Drag to Scrub, Tap when Paused to Add or Select Mark for "-" Delete
   waveWrap.addEventListener('pointerdown', (e) => {
     if (!audioBuffer || e.target === delMarkBtn) return;
     isPointerDown = true;
@@ -425,7 +464,6 @@
     isPointerDown = false;
     try { waveWrap.releasePointerCapture(e.pointerId); } catch (_) {}
 
-    // Tap (not drag) on waveform while paused -> edit marks
     if (!pointerMoved && !isPlaying && audioBuffer) {
       handlePausedWaveformTap(e.clientX);
     }
@@ -440,7 +478,6 @@
     const currentSec = getCurrentTime();
     const tappedSec = Math.max(0, Math.min(audioBuffer.duration, currentSec + ((tapX - centerX) / pps)));
 
-    // Check if user tapped near an existing mark (within 18px)
     const hitRadiusPx = 18;
     let closestIdx = -1;
     let closestDist = Infinity;
@@ -455,11 +492,9 @@
     }
 
     if (closestIdx >= 0) {
-      // Existing mark found -> select it and show "-" delete button
       selectedMarkIdx = closestIdx;
       drawTimeline(currentSec);
     } else {
-      // Empty space -> add new mark at tappedSec
       selectedMarkIdx = -1;
       hideDeleteBtn();
       addMarkAt(tappedSec);
@@ -476,7 +511,6 @@
     drawTimeline(getCurrentTime());
   }
 
-  // Live Tap button while playing (or paused at playhead)
   function tapMarkLive() {
     if (!audioBuffer) return;
     const t = getCurrentTime();
@@ -487,7 +521,6 @@
 
   function addMarkAt(sec) {
     const clamped = Math.max(0, Math.min(audioBuffer.duration, sec));
-    // Prevent accidental double-tap within 0.25s of an existing mark
     for (let i = 0; i < marks.length; i++) {
       if (Math.abs(marks[i] - clamped) < 0.25) return;
     }
@@ -515,9 +548,8 @@
       return;
     }
 
-    // Estimate fallback block duration from median spacing between marks (or 8s default if only 1 mark)
-    let fallbackDur = 8.0;
-    if (marks.length >= 2) {
+    let fallbackDur = isAllegroMode ? ((60 / ALLEGRO_BPM) * 16) : 8.0;
+    if (!isAllegroMode && marks.length >= 2) {
       const diffs = [];
       for (let i = 0; i < marks.length - 1; i++) {
         diffs.push(marks[i + 1] - marks[i]);
@@ -531,9 +563,9 @@
       const eTime = (i < marks.length - 1)
         ? marks[i + 1]
         : Math.min(audioBuffer.duration, sTime + fallbackDur);
-      const span = Math.max(0.2, eTime - sTime);
-      const beatDur = span / 16; // 4 bars in 4/4 = 16 beats
-      const bpm = Math.round(60 / beatDur);
+
+      const beatDur = isAllegroMode ? (60 / ALLEGRO_BPM) : (Math.max(0.2, eTime - sTime) / 16);
+      const bpm = isAllegroMode ? ALLEGRO_BPM : Math.round(60 / beatDur);
 
       barBlocks.push({
         index: i,
@@ -565,7 +597,7 @@
       div.innerHTML = `
         <div class="bar-num">Bars ${blk.startBar}-${blk.endBar}</div>
         <div class="bar-time">${formatTimePrecise(blk.startTime)}</div>
-        <div class="bar-bpm">${blk.bpm} BPM</div>
+        <div class="bar-bpm">${blk.bpm} BPM${isAllegroMode ? ' • ALLEGRO' : ''}</div>
       `;
       div.onclick = () => jumpToBlock(blk.startTime);
       barsGrid.appendChild(div);
@@ -646,7 +678,6 @@
     updateTimeReadout(now);
     drawTimeline(now);
 
-    // Find active 4-bar block based on tapped marks
     let activeIdx = -1;
     for (let i = 0; i < barBlocks.length; i++) {
       if (now >= barBlocks[i].startTime && now < barBlocks[i].endTime) {
@@ -724,7 +755,8 @@
     if (!currentFileKey) return;
     localStorage.setItem(currentFileKey, JSON.stringify({
       marks,
-      zoomLevel
+      zoomLevel,
+      isAllegroMode
     }));
   }
 
