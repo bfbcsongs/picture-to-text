@@ -3,47 +3,132 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>BFBC Music Analyzer V4 — Trained AI</title>
+<title>BFBC Music Analyzer — Standalone</title>
 <style>
 :root{--bg:#0b1117;--panel:#141e29;--panel2:#1b2936;--line:#2a3948;--accent:#41dfb2;--text:#eaf1f8;--muted:#8fa4b9}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,sans-serif}.app{max-width:700px;margin:auto;padding:14px}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 2px 10px}.topLeft{display:flex;align-items:center;gap:10px;min-width:0;flex:1}.iconBadge{width:42px;height:42px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0}.titleWrap{min-width:0;flex:1}h1{font-size:17px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.song{color:var(--muted);font-size:12px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.topRight{display:flex;align-items:center;gap:8px;flex-shrink:0}.fileBtn{position:relative;overflow:hidden;width:42px;height:42px;border-radius:12px;background:var(--panel2);border:1px solid #34485a;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer}.fileBtn:active{transform:scale(.97)}.fileBtn input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}button{border:1px solid #34485a;background:var(--panel2);color:white;border-radius:11px;padding:11px;font-size:14px;font-weight:600;cursor:pointer}button:active{transform:scale(.98)}button:disabled{opacity:.5}.primary{background:var(--accent);color:#09251c;border:0}
 .timelineWrap{position:relative}.timeline{position:relative;height:86px;background:#0d151e;border:1px solid #283949;border-radius:14px;overflow:hidden}.track{position:absolute;inset:0;overflow:hidden}.activeBarFrame{position:absolute;left:50%;top:7px;bottom:7px;width:244px;transform:translateX(-50%);border:1.5px solid var(--accent);border-radius:11px;background:#41dfb20d;z-index:8;pointer-events:none}.barGroup{position:absolute;top:12px;bottom:12px;width:236px;display:flex;gap:3px;will-change:transform;transition:transform .14s cubic-bezier(.22,.8,.36,1),opacity .14s ease}.beatSlot{flex:1;background:#22303f;border:1px solid #324558;border-radius:6px;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;transition:background .06s ease,border-color .06s ease}.beatSlot:first-child{border-top-left-radius:10px;border-bottom-left-radius:10px}.beatSlot:last-child{border-top-right-radius:10px;border-bottom-right-radius:10px}.beatSlot.currentBeat{background:#9fb2c4;border-color:#e2eef9}.beatSlot.currentBeat.hasRoot{border-left:3px solid var(--accent)}.beatSlot.currentBeat .slotChord{color:#08131d}.beatSlot.currentBeat .slotNum{color:#25384b}.slotChord{font-size:18px;font-weight:800;line-height:1;color:#eaf1f8;letter-spacing:-.3px}.slotNum{position:absolute;bottom:4px;right:6px;font-size:10px;font-weight:700;color:#7e95ab}.stripMeta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:var(--muted)}.rootReadout{display:flex;align-items:baseline;gap:8px}.rootBig{font-size:28px;font-weight:800;color:var(--accent);line-height:1}.beatAlignRow{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;margin-top:10px}.beatAlignRow button{padding:9px 8px;font-size:12px}
-input[type=range]{accent-color:var(--accent);width:100%;margin:6px 0 8px}.timeRow{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:8px}.transport{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.transport button{display:flex;align-items:center;justify-content:center;gap:6px;font-size:16px;padding:11px 8px}.toolGrid{display:grid;grid-template-columns:1.35fr 1fr;gap:10px}.toolBox{background:var(--panel2);border:1px solid #2b3d4f;border-radius:12px;padding:11px}.toolHead{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px}.tempoMain{display:flex;align-items:center;justify-content:space-between;gap:8px}.tempoMain button{width:44px;height:44px;padding:0;font-size:20px;border-radius:10px}.tempoNum{text-align:center;flex:1}.tempoNum strong{font-size:26px;font-weight:800;display:block;line-height:1.1}.tempoNum span{font-size:11px;color:var(--accent)}.metroBtn{width:100%;margin-top:4px;padding:10px;font-size:13px;display:flex;align-items:center;justify-content:center;gap:6px}.metroBtn.on{background:var(--accent);color:#09251c;border:0}.analysis{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:var(--panel2);padding:11px 12px;border-radius:10px}.stat label{color:var(--muted);font-size:11px;display:block}.stat strong{font-size:19px;display:block;margin-top:2px}.status{font-size:12px;color:var(--muted);margin-top:9px}.aiPill{display:inline-block;border:1px solid #3a4c5d;border-radius:999px;padding:6px 9px;font-size:10px;font-weight:800;letter-spacing:.35px;color:var(--muted)}
+input[type=range]{accent-color:var(--accent);width:100%;margin:6px 0 8px}.timeRow{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:8px}.transport{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.transport button{display:flex;align-items:center;justify-content:center;gap:6px;font-size:16px;padding:11px 8px}.toolGrid{display:grid;grid-template-columns:1.35fr 1fr;gap:10px}.toolBox{background:var(--panel2);border:1px solid #2b3d4f;border-radius:12px;padding:11px}.toolHead{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px}.tempoMain{display:flex;align-items:center;justify-content:space-between;gap:8px}.tempoMain button{width:44px;height:44px;padding:0;font-size:20px;border-radius:10px}.tempoNum{text-align:center;flex:1}.tempoNum strong{font-size:26px;font-weight:800;display:block;line-height:1.1}.tempoNum span{font-size:11px;color:var(--accent)}.metroBtn{width:100%;margin-top:4px;padding:10px;font-size:13px;display:flex;align-items:center;justify-content:center;gap:6px}.metroBtn.on{background:var(--accent);color:#09251c;border:0}.analysis{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:var(--panel2);padding:11px 12px;border-radius:10px}.stat label{color:var(--muted);font-size:11px;display:block}.stat strong{font-size:19px;display:block;margin-top:2px}.status{font-size:12px;color:var(--muted);margin-top:9px}
 @media(max-width:440px){.activeBarFrame,.barGroup{width:212px}.slotChord{font-size:16px}.toolGrid{grid-template-columns:1fr}}@media(max-width:380px){.app{padding:10px}.panel{padding:12px}.activeBarFrame,.barGroup{width:192px}}
 </style>
 </head>
-<body><div class="app">
-<div class="topbar"><div class="topLeft"><div class="iconBadge" title="4/4 Auto Analyzer">🎼</div><div class="titleWrap"><h1>BFBC MUSIC ANALYZER</h1><div class="song" id="song">Tap 📂 to load an audio track</div></div></div><div class="topRight"><label class="fileBtn" title="Load Music File">📂<input type="file" id="file" accept="audio/*"></label></div></div>
-<div class="panel"><div class="timelineWrap"><div class="timeline" id="timeline"><div class="track" id="track"></div><div class="activeBarFrame"></div></div></div><div class="stripMeta"><div class="rootReadout"><span class="rootBig" id="chord">—</span><span id="chordInfo">Auto-detected chord</span></div><span id="speed">100%</span></div><div class="beatAlignRow"><button id="tapBeat1" title="Anchor current moment as Beat 1">1️⃣ Set Beat 1 Here</button><button id="nudgeBack" title="Shift Beat 1 earlier by 40ms">◀ Earlier</button><button id="nudgeFwd" title="Shift Beat 1 later by 40ms">Later ▶</button></div><div class="status" id="timelineStatus">Analyzes BPM, beat grid, and chord spans before playback • Bar-by-bar 4/4 grid.</div></div>
-<div class="panel"><input type="range" id="seek" min="0" max="1000" value="0"><div class="timeRow"><span id="current">0:00</span><span id="total">0:00</span></div><div class="transport"><button id="rew" title="Back 5s">⏮</button><button class="primary" id="play" title="Play / Pause">▶</button><button id="stop" title="Stop">⏹</button><button id="fwd" title="Forward 5s">⏭</button></div></div>
-<div class="panel"><div class="toolGrid"><div class="toolBox"><div class="toolHead"><span>🎚️ Tempo</span><span id="bpmStatus">Ready</span></div><div class="tempoMain"><button id="minus" title="Slower">−</button><div class="tempoNum"><strong id="bpm">120</strong><span id="mark">Moderato</span></div><button id="plus" title="Faster">+</button></div></div><div class="toolBox"><div class="toolHead"><span>🥁 Metronome</span><span>1–4 (1 accent)</span></div><button class="metroBtn" id="metro">🥁 Metro OFF</button></div></div></div>
-<div class="panel"><div class="analysis"><div class="stat"><label>🎵 Detected BPM</label><strong id="detected">—</strong></div><div class="stat"><label>🕒 Beat (4/4)</label><strong id="beatNow">—</strong></div></div><div class="status" id="analysisStatus">AI analysis requires the trained-model backend. Local chord guessing is disabled for this build.</div><div class="aiBridge" style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span id="aiStatus" class="aiPill">AI ENGINE: BACKEND NOT SET</span><button id="connectAI" style="padding:8px 10px;font-size:12px">🔌 Backend URL</button></div></div><audio id="audio" preload="auto"></audio></div>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="topLeft">
+      <div class="iconBadge" title="4/4 Auto Analyzer">🎼</div>
+      <div class="titleWrap">
+        <h1>BFBC MUSIC ANALYZER</h1>
+        <div class="song" id="song">Tap 📂 to load an audio track</div>
+      </div>
+    </div>
+    <div class="topRight">
+      <label class="fileBtn" title="Load Music File">
+        📂
+        <input type="file" id="file" accept="audio/*">
+      </label>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="timelineWrap">
+      <div class="timeline" id="timeline">
+        <div class="track" id="track"></div>
+        <div class="activeBarFrame"></div>
+      </div>
+    </div>
+    <div class="stripMeta">
+      <div class="rootReadout">
+        <span class="rootBig" id="chord">—</span>
+        <span id="chordInfo">Standalone root detector</span>
+      </div>
+      <span id="speed">100%</span>
+    </div>
+    <div class="beatAlignRow">
+      <button id="tapBeat1" title="Anchor current moment as Beat 1">1️⃣ Set Beat 1 Here</button>
+      <button id="nudgeBack" title="Shift Beat 1 earlier by 40ms">◀ Earlier</button>
+      <button id="nudgeFwd" title="Shift Beat 1 later by 40ms">Later ▶</button>
+    </div>
+    <div class="status" id="timelineStatus">
+      Pre-analyzes beat &amp; root chords in browser • Steps bar-by-bar after beat 4.
+    </div>
+  </div>
+
+  <div class="panel">
+    <input type="range" id="seek" min="0" max="1000" value="0">
+    <div class="timeRow">
+      <span id="current">0:00</span>
+      <span id="total">0:00</span>
+    </div>
+    <div class="transport">
+      <button id="rew" title="Back 5s">⏮</button>
+      <button class="primary" id="play" title="Play / Pause">▶</button>
+      <button id="stop" title="Stop">⏹</button>
+      <button id="fwd" title="Forward 5s">⏭</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="toolGrid">
+      <div class="toolBox">
+        <div class="toolHead">
+          <span>🎚️ Tempo</span>
+          <span id="bpmStatus">Ready</span>
+        </div>
+        <div class="tempoMain">
+          <button id="minus" title="Slower">−</button>
+          <div class="tempoNum">
+            <strong id="bpm">120</strong>
+            <span id="mark">Moderato</span>
+          </div>
+          <button id="plus" title="Faster">+</button>
+        </div>
+      </div>
+
+      <div class="toolBox">
+        <div class="toolHead">
+          <span>🥁 Metronome</span>
+          <span>1–4 (1 accent)</span>
+        </div>
+        <button class="metroBtn" id="metro">🥁 Metro OFF</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="analysis">
+      <div class="stat">
+        <label>🎵 Detected BPM</label>
+        <strong id="detected">—</strong>
+      </div>
+      <div class="stat">
+        <label>🕒 Beat (4/4)</label>
+        <strong id="beatNow">—</strong>
+      </div>
+    </div>
+    <div class="status" id="analysisStatus">
+      Runs 100% locally in your browser • No external server needed.
+    </div>
+  </div>
+
+  <audio id="audio" preload="auto"></audio>
+</div>
+
 <script>
 (()=>{
 const $=id=>document.getElementById(id),audio=$('audio'),fileInput=$('file');
+const NOTES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+
 let ctx,srcNode,bpm=120,originalBpm=120,playbackRate=1,beatOrigin=0,metroOn=false,metroTimer=null,lastMetroBeat=null,renderTimer=null;
-let chordMap=new Map(),chordSegments=[],aiBeatTimes=[],aiDownbeats=[],activeChord='',loaded=false,objectURL=null;
+let chordMap=new Map(),activeChord='',loaded=false,audioBuffer=null,objectURL=null;
 
 function timeText(s){if(!Number.isFinite(s))return'0:00';s=Math.max(0,s);return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')}
 function tempoName(v){if(v<40)return'Very slow';if(v<60)return'Largo';if(v<66)return'Larghetto';if(v<76)return'Adagio';if(v<108)return'Andante';if(v<120)return'Moderato';if(v<156)return'Allegro';if(v<176)return'Vivace';if(v<200)return'Presto';return'Prestissimo'}
 function updateTempoUI(){$('bpm').textContent=Math.round(bpm);$('mark').textContent=tempoName(bpm);$('speed').textContent=Math.round(playbackRate*100)+'%'}
 function ensureContext(){if(ctx)return ctx;ctx=new(window.AudioContext||window.webkitAudioContext)();srcNode=ctx.createMediaElementSource(audio);srcNode.connect(ctx.destination);return ctx}
 function updateTempo(){updateTempoUI();audio.playbackRate=playbackRate}
-function medianBeatInterval(times){const ints=[];for(let i=1;i<times.length;i++){const d=times[i]-times[i-1];if(d>.25&&d<1.5)ints.push(d)}ints.sort((a,b)=>a-b);return ints.length?ints[Math.floor(ints.length/2)]:0.5}
-function beatPos(t){const bs=60/bpm,ex=(t-beatOrigin)/bs,ab=Math.floor(ex),frac=ex-ab,beat=((ab%4)+4)%4,bar=Math.floor(ab/4);return{exact:ex,absBeat:ab,frac,beat,bar}}
-
-function syncChord(t){
-  let found='';
-  for(const seg of chordSegments){if(t>=seg.start&&t<seg.end){found=seg.chord;break}}
-  if(!found){for(let i=chordSegments.length-1;i>=0;i--){if(chordSegments[i].start<=t){found=chordSegments[i].chord;break}}}
-  activeChord=found;
-  $('chord').textContent=found||'—';
-  $('chordInfo').textContent=found?'AI chord • Beat '+(beatPos(t).beat+1)+' / 4':'No chord at this moment';
-}
-
-function reanchor(v){beatOrigin=Math.max(0,v);lastMetroBeat=null;syncChord(audio.currentTime||0);render()}
 
 function mixToMono(buffer){
   const len=buffer.length,mono=new Float32Array(len);
@@ -51,51 +136,278 @@ function mixToMono(buffer){
   return mono;
 }
 
-let aiBaseUrl=localStorage.getItem('bfbc_ai_endpoint')||'';
-if(aiBaseUrl){$('aiStatus').textContent='AI ENGINE: SAVED ('+aiBaseUrl+')'}
+// Simple 1-pole low-pass filter (~240 Hz) to isolate bass/kick transients for cleaner beat tracking
+function lowPassMono(mono, sr, cutoff=240){
+  const out=new Float32Array(mono.length);
+  const rc=1/(2*Math.PI*cutoff);
+  const dt=1/sr;
+  const alpha=dt/(rc+dt);
+  let prev=0;
+  for(let i=0;i<mono.length;i++){
+    prev=prev+alpha*(mono[i]-prev);
+    out[i]=prev;
+  }
+  return out;
+}
+
+function analyzeBeatGrid(buffer, mono){
+  const sr=buffer.sampleRate;
+  const bass=lowPassMono(mono, sr, 240);
+  const hop=256;
+
+  const envelope=[];
+  for(let i=0;i<bass.length-hop;i+=hop){
+    let sumBass=0, sumFull=0;
+    for(let j=0;j<hop;j+=2){
+      const b=bass[i+j], f=mono[i+j];
+      sumBass+=b*b; sumFull+=f*f;
+    }
+    envelope.push(Math.sqrt(sumBass/(hop/2))*1.4 + Math.sqrt(sumFull/(hop/2))*0.5);
+  }
+  if(envelope.length<120)return null;
+
+  let meanEnv=0;
+  for(let i=0;i<envelope.length;i++)meanEnv+=envelope[i];
+  meanEnv/=envelope.length;
+
+  const novelty=new Float32Array(envelope.length);
+  for(let i=1;i<envelope.length;i++){
+    const diff=envelope[i]-envelope[i-1];
+    const above=Math.max(0, envelope[i]-meanEnv*0.6);
+    novelty[i]=Math.max(0,diff)*(1+Math.min(2.2, above/(meanEnv+1e-6)));
+  }
+
+  const smooth=new Float32Array(novelty.length);
+  for(let i=1;i<novelty.length-1;i++){
+    smooth[i]=(novelty[i-1]+novelty[i]*2+novelty[i+1])/4;
+  }
+
+  const frameRate=sr/hop;
+  const minBpm=68, maxBpm=175;
+  const minLag=Math.floor(frameRate*60/maxBpm);
+  const maxLag=Math.ceil(frameRate*60/minBpm);
+
+  const lagScores=new Map();
+  let bestLag=minLag, bestScore=-Infinity;
+  for(let lag=minLag;lag<=maxLag;lag++){
+    let score=0;
+    const step=lag>240?2:1;
+    for(let i=lag;i<smooth.length;i+=step)score+=smooth[i]*smooth[i-lag];
+    if(step>1)score*=2;
+    const candBpm=60*frameRate/lag;
+    const tempoBias=(candBpm>=80&&candBpm<=148)?1.08:0.96;
+    const weighted=score*tempoBias;
+    lagScores.set(lag, weighted);
+    if(weighted>bestScore){bestScore=weighted; bestLag=lag;}
+  }
+  if(bestScore<=0)return null;
+
+  const prevScore=lagScores.get(bestLag-1)??bestScore;
+  const nextScore=lagScores.get(bestLag+1)??bestScore;
+  const denom=(prevScore-2*bestScore+nextScore);
+  const delta=denom!==0?0.5*(prevScore-nextScore)/denom:0;
+  const refinedLag=Math.max(1, bestLag+Math.max(-0.5, Math.min(0.5, delta)));
+
+  let estimate=60*frameRate/refinedLag;
+  while(estimate<70)estimate*=2;
+  while(estimate>175)estimate/=2;
+  const finalBpm=Math.round(estimate);
+
+  const peaks=[];
+  for(let i=2;i<smooth.length-2;i++){
+    if(smooth[i]>smooth[i-1]&&smooth[i]>=smooth[i+1]&&smooth[i]>meanEnv*0.35){
+      peaks.push({time:i/frameRate, weight:smooth[i]});
+    }
+  }
+
+  const beatSec=60/finalBpm;
+  let bestPhase=0, bestPhaseScore=-Infinity;
+  for(let k=0;k<120;k++){
+    const phase=(k/120)*beatSec;
+    let sc=0;
+    for(let p=0;p<peaks.length;p++){
+      const pk=peaks[p];
+      if(pk.time>15)break;
+      const dist=Math.abs(((pk.time-phase)%beatSec+beatSec)%beatSec);
+      const err=Math.min(dist, beatSec-dist);
+      sc+=pk.weight*Math.exp(-(err*err)/(2*0.032*0.032));
+    }
+    if(sc>bestPhaseScore){bestPhaseScore=sc; bestPhase=phase;}
+  }
+
+  return {bpm:finalBpm, phase:bestPhase};
+}
+
+function goertzelMag(samples, offset, count, sampleRate, targetFreq){
+  const k=Math.round((count*targetFreq)/sampleRate);
+  const w=(2*Math.PI*k)/count;
+  const coeff=2*Math.cos(w);
+  let s0=0,s1=0,s2=0;
+  for(let i=0;i<count;i++){
+    s0=samples[offset+i]+coeff*s1-s2;
+    s2=s1; s1=s0;
+  }
+  return Math.sqrt(Math.max(0, s1*s1+s2*s2-coeff*s1*s2))/count;
+}
+
+// Root-focused pitch-class energy with major/minor triad support
+function sampleRootAtBeat(mono, sr, beatTime){
+  const winSize=4096;
+  const startIdx=Math.max(0, Math.min(mono.length-winSize, Math.floor(beatTime*sr)-winSize/2));
+  if(startIdx<0||startIdx+winSize>mono.length)return null;
+
+  const pcEnergy=new Float64Array(12);
+  let totalAmp=0;
+
+  // Midi 36 (C2 ~65.4Hz) to Midi 64 (E4 ~329.6Hz)
+  for(let m=36;m<=64;m++){
+    const f0=440*Math.pow(2,(m-69)/12);
+    const pc=((m%12)+12)%12;
+    const e0=goertzelMag(mono, startIdx, winSize, sr, f0);
+    const e1=goertzelMag(mono, startIdx, winSize, sr, f0*2);
+    const lowWeight=f0<165?2.0:1.15;
+    pcEnergy[pc]+=(e0*1.4+e1*0.65)*lowWeight;
+    totalAmp+=e0;
+  }
+
+  if(totalAmp<0.015)return null;
+
+  let bestRoot=0, bestScore=-Infinity, secondScore=-Infinity;
+  for(let r=0;r<12;r++){
+    const majThird=(r+4)%12;
+    const minThird=(r+3)%12;
+    const fifth=(r+7)%12;
+    const triadSupport=Math.max(pcEnergy[majThird], pcEnergy[minThird])*0.45 + pcEnergy[fifth]*0.35;
+    const score=pcEnergy[r]*1.35 + triadSupport - totalAmp*0.12;
+    if(score>bestScore){
+      secondScore=bestScore; bestScore=score; bestRoot=r;
+    }else if(score>secondScore){
+      secondScore=score;
+    }
+  }
+
+  const clarity=bestScore>0?(bestScore-secondScore)/bestScore:0;
+  return {root:NOTES[bestRoot], clarity};
+}
+
+function autoArrangeRoots(buffer, beatSec, originSec){
+  chordMap.clear();
+  if(!buffer)return;
+  const mono=mixToMono(buffer);
+  const sr=buffer.sampleRate;
+  const totalBeats=Math.floor((buffer.duration-originSec)/beatSec);
+
+  let currentRoot='';
+  let cand='';
+  let candCount=0;
+
+  for(let b=0;b<totalBeats;b++){
+    const t=originSec+b*beatSec+0.02;
+    const beatInBar=((b%4)+4)%4;
+    const isBeat1Or4=(beatInBar===0||beatInBar===3);
+    const sample=sampleRootAtBeat(mono, sr, t);
+    if(!sample){
+      if(b===0&&currentRoot)chordMap.set(0, currentRoot);
+      continue;
+    }
+
+    const minClarity=(b===0)?0.07:(isBeat1Or4?0.10:0.24);
+    const needed=(b===0||isBeat1Or4)?1:2;
+
+    if(sample.clarity>=minClarity){
+      if(sample.root===cand)candCount++;
+      else{cand=sample.root; candCount=1;}
+
+      if(candCount>=needed&&sample.root!==currentRoot){
+        currentRoot=sample.root;
+        chordMap.set(b, currentRoot);
+      }else if(b===0&&!currentRoot){
+        currentRoot=sample.root;
+        chordMap.set(0, currentRoot);
+      }
+    }
+  }
+}
+
+function beatPos(t){
+  const bs=60/originalBpm;
+  const ex=(t-beatOrigin)/bs;
+  const ab=Math.floor(ex);
+  const frac=ex-ab;
+  const beat=((ab%4)+4)%4;
+  const bar=Math.floor(ab/4);
+  return{exact:ex,absBeat:ab,frac,beat,bar};
+}
+
+function syncChord(t){
+  const p=beatPos(t);
+  let found='';
+  for(let b=p.absBeat;b>=0;b--){
+    if(chordMap.has(b)){found=chordMap.get(b);break;}
+  }
+  activeChord=found;
+  $('chord').textContent=found||'—';
+  $('chordInfo').textContent=found?'Root '+found+' • Beat '+(p.beat+1)+' / 4':'Waiting for root';
+}
+
+function reanchor(v){
+  beatOrigin=Math.max(0,v);
+  lastMetroBeat=null;
+  if(audioBuffer){
+    autoArrangeRoots(audioBuffer, 60/originalBpm, beatOrigin);
+  }
+  syncChord(audio.currentTime||0);
+  render();
+}
 
 fileInput.onchange=async()=>{
   const f=fileInput.files?.[0];if(!f)return;
-  if(!aiBaseUrl){alert('Connect the AI backend first. On your phone, enter the computer IP address on the same Wi-Fi, for example http://192.168.x.x:8000');return;}
   stopAll();
   if(objectURL)URL.revokeObjectURL(objectURL);
   objectURL=URL.createObjectURL(f);
   audio.src=objectURL;audio.load();
   $('song').textContent=f.name;
   $('chord').textContent='—';
-  $('chordInfo').textContent='AI model analyzing…';
-  $('bpmStatus').textContent='AI ANALYZING';
+  $('chordInfo').textContent='Analyzing track…';
+  $('bpmStatus').textContent='SCANNING';
   $('detected').textContent='…';
   $('beatNow').textContent='—';
-  $('analysisStatus').textContent='Running BTC chord recognition and Beat This neural beat/downbeat tracking. First run may download model files.';
-  chordMap.clear();chordSegments=[];aiBeatTimes=[];aiDownbeats=[];activeChord='';beatOrigin=0;loaded=false;
+  $('analysisStatus').textContent='Analyzing beat grid and root chords locally…';
+  chordMap.clear();activeChord='';beatOrigin=0;loaded=false;
 
   try{
-    const fd=new FormData();fd.append('file',f);
-    const response=await fetch(aiBaseUrl+'/analyze',{method:'POST',body:fd});
-    if(!response.ok){let msg='AI analysis failed';try{const e=await response.json();msg=e.detail||e.message||msg}catch{}throw new Error(msg)}
-    const result=await response.json();
-    if(!Array.isArray(result.chords)||!Array.isArray(result.beats)||!result.beats.length)throw new Error('AI response is missing timestamped chords or beat events. Check backend model output format.');
-    chordSegments=result.chords.map(c=>({start:Number(c.start),end:Number(c.end),chord:String(c.chord)})).filter(c=>Number.isFinite(c.start)&&Number.isFinite(c.end)&&c.end>c.start);
-    aiBeatTimes=result.beats.map(Number).filter(Number.isFinite);
-    aiDownbeats=(result.downbeats||[]).map(Number).filter(Number.isFinite);
-    originalBpm=bpm=Number(result.bpm)||Math.round(60/medianBeatInterval(aiBeatTimes));
-    beatOrigin=aiDownbeats.length?aiDownbeats[0]:aiBeatTimes[0];
-    for(const seg of chordSegments){
-      const nearestBeat=aiBeatTimes.reduce((best,t,i)=>Math.abs(t-seg.start)<Math.abs(aiBeatTimes[best]-seg.start)?i:best,0);
-      chordMap.set(nearestBeat,seg.chord);
+    ensureContext();
+    const raw=await f.arrayBuffer();
+    audioBuffer=await ctx.decodeAudioData(raw.slice(0));
+    const mono=mixToMono(audioBuffer);
+    const grid=analyzeBeatGrid(audioBuffer, mono);
+
+    if(grid&&grid.bpm){
+      originalBpm=bpm=grid.bpm;
+      beatOrigin=grid.phase||0;
+      $('detected').textContent=grid.bpm+' BPM';
+      $('bpmStatus').textContent=grid.bpm+' BPM';
+    }else{
+      originalBpm=bpm=120;
+      beatOrigin=0;
+      $('detected').textContent='120 (default)';
+      $('bpmStatus').textContent='120 BPM';
     }
-    loaded=true;playbackRate=1;audio.playbackRate=1;
-    $('detected').textContent=originalBpm+' BPM';
-    $('bpmStatus').textContent='AI '+originalBpm+' BPM';
-    $('analysisStatus').textContent='AI finished • '+chordSegments.length+' chord spans • '+aiBeatTimes.length+' beats • '+aiDownbeats.length+' downbeats';
-    $('timelineStatus').textContent='AI downbeat aligned • 4-beat bars • chord timestamps independent of bar';
+
+    autoArrangeRoots(audioBuffer, 60/originalBpm, beatOrigin);
+    loaded=true;
+    playbackRate=1;
+    audio.playbackRate=1;
     syncChord(0);
+    $('analysisStatus').textContent='Ready • '+chordMap.size+' root anchors • Beat 1 at '+beatOrigin.toFixed(2)+'s';
+    $('timelineStatus').textContent='4-beat bars • Steps bar-by-bar after beat 4 • Tap 1️⃣ if Beat 1 needs shift.';
   }catch(e){
-    loaded=false;$('bpmStatus').textContent='AI ERROR';$('analysisStatus').textContent=e.message;
-    alert('AI analysis error: '+e.message);
+    loaded=false;
+    $('bpmStatus').textContent='ERROR';
+    $('analysisStatus').textContent='Analysis failed: '+e.message;
   }
-  updateTempo();render();
+  updateTempo();
+  render();
 };
 
 $('tapBeat1').onclick=()=>{if(loaded)reanchor(audio.currentTime)};
@@ -105,8 +417,12 @@ $('nudgeFwd').onclick=()=>{if(loaded)reanchor(beatOrigin+.04)};
 $('play').onclick=async()=>{
   if(!loaded){alert('Load a song first.');return}
   ensureContext();if(ctx.state==='suspended')await ctx.resume();
-  if(audio.paused){try{await audio.play();$('play').textContent='⏸';startLoop()}catch(e){alert('Could not play audio')}}
-  else{audio.pause();$('play').textContent='▶';stopLoop();render()}
+  if(audio.paused){
+    try{await audio.play();$('play').textContent='⏸';startLoop()}
+    catch(e){alert('Could not play audio')}
+  }else{
+    audio.pause();$('play').textContent='▶';stopLoop();render();
+  }
 };
 
 $('stop').onclick=()=>{audio.pause();audio.currentTime=0;lastMetroBeat=null;$('play').textContent='▶';stopLoop();syncChord(0);render()};
@@ -131,7 +447,6 @@ function render(){
   const frame=document.querySelector('.activeBarFrame'),barW=frame?frame.offsetWidth:244,barStep=barW+24,center=width/2;
   const t=audio.currentTime||0,p=beatPos(t),current=p.bar;
 
-  // Step bar-by-bar at the end of beat 4 rather than scrolling continuously per beat
   let stepProgress=0;
   if(t>0&&p.beat===3&&p.frac>0.82)stepProgress=(p.frac-0.82)/0.18;
 
@@ -153,7 +468,7 @@ function render(){
     track.appendChild(group);
   }
   $('beatNow').textContent=(p.beat+1)+' / 4';
-  $('timelineStatus').textContent='Bar '+(p.bar+1)+' • Beat '+(p.beat+1)+' of 4'+(activeChord?' • Chord: '+activeChord:'');
+  $('timelineStatus').textContent='Bar '+(p.bar+1)+' • Beat '+(p.beat+1)+' of 4'+(activeChord?' • Root: '+activeChord:'');
 }
 
 audio.ontimeupdate=()=>{if(!audio.duration)return;$('seek').value=audio.currentTime/audio.duration*1000;$('current').textContent=timeText(audio.currentTime);$('total').textContent=timeText(audio.duration)};
@@ -161,26 +476,10 @@ $('seek').oninput=()=>{if(audio.duration){audio.currentTime=audio.duration*($('s
 
 function stopAll(){audio.pause();stopLoop();stopMetro();metroOn=false;$('metro').textContent='🥁 Metro OFF';$('metro').classList.remove('on');$('play').textContent='▶';activeChord='';$('chord').textContent='—'}
 
-$('connectAI').onclick=async()=>{
-  const suggestion=aiBaseUrl||'http://192.168.x.x:8000';
-  const candidate=prompt('AI backend address. If the backend runs on your PC and this is your phone, enter your PC Wi-Fi IP (example http://192.168.1.20:8000):',suggestion);
-  if(candidate===null)return;
-  aiBaseUrl=candidate.trim().replace(/\/$/,'');
-  if(!aiBaseUrl){$('aiStatus').textContent='AI ENGINE: BACKEND NOT SET';$('aiStatus').style.color='';localStorage.removeItem('bfbc_ai_endpoint');return;}
-  localStorage.setItem('bfbc_ai_endpoint',aiBaseUrl);
-  $('aiStatus').textContent='AI ENGINE: CHECKING';
-  try{
-    const r=await fetch(aiBaseUrl+'/health');const d=await r.json();
-    if(!r.ok||d.status!=='ok')throw new Error('Backend response error');
-    $('aiStatus').textContent=d.cli_found?'AI ENGINE: BACKEND READY':'AI ENGINE: CRISPASR NOT INSTALLED';
-    $('aiStatus').style.color=d.cli_found?'#41dfb2':'#f5c76b';
-    alert(d.message||'Backend checked');
-  }catch(err){
-    $('aiStatus').textContent='AI ENGINE: CONNECTION FAILED';$('aiStatus').style.color='#ff8585';
-    alert('Cannot reach backend. Verify the backend is running, the URL is correct, and both devices are on the same Wi-Fi.');
-  }
-};
-
-window.addEventListener('resize',render);updateTempo();render();
+window.addEventListener('resize',render);
+updateTempo();
+render();
 })();
-</script></body></html>
+</script>
+</body>
+</html>
