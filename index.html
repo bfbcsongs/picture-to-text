@@ -1,11 +1,10 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#101827">
-<title>BFBC LIVE KEYS</title>
+<title>KEYBOARD LIVE KEYS</title>
 
 <script src="https://cdn.jsdelivr.net/npm/soundfont-player@0.12.0/dist/soundfont-player.min.js"></script>
 
@@ -59,7 +58,7 @@ header{
  padding:14px;
  margin:12px 0;
 }
-h2{font-size:14px;margin:0 0 12px}
+h2{font-size:14px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center}
 .sub,.hint{font-size:11px;color:var(--muted)}
 .grid{
  display:grid;
@@ -117,6 +116,12 @@ input[type=range]{
  display:block;
  font-size:9px;
  color:var(--muted);
+}
+.mini-toggle{
+ padding:6px 10px;
+ min-height:32px;
+ font-size:11px;
+ border-radius:8px;
 }
 .piano-wrap{
  overflow-x:auto;
@@ -182,7 +187,7 @@ input[type=range]{
 <header>
  <div class="brand">
   BFBC LIVE KEYS
-  <small>VIRTUAL SOUND MODULE · PROTOTYPE 2</small>
+  <small>VIRTUAL SOUND MODULE · PROTOTYPE 2.1</small>
  </div>
  <div class="status" id="status">AUDIO STANDBY</div>
 </header>
@@ -225,7 +230,10 @@ input[type=range]{
 </section>
 
 <section class="panel">
- <h2>VIBRATO ENGINE</h2>
+ <h2>
+  <span>VIBRATO ENGINE</span>
+  <button type="button" class="mini-toggle active" id="vibToggle">VIB: ON</button>
+ </h2>
 
  <div class="control">
   <label>Attack <output id="vAttackVal">250 ms</output></label>
@@ -302,7 +310,7 @@ input[type=range]{
 </section>
 
 <footer class="hint" style="text-align:center;padding:15px">
- BFBC LIVE KEYS · Prototype 2
+ BFBC LIVE KEYS · Prototype 2.1 · <em>created by paulm</em>
 </footer>
 
 </div>
@@ -312,14 +320,16 @@ const $=id=>document.getElementById(id);
 
 let ctx=null;
 let master=null;
-let voices=new Map();
+let voices=new Map(); // key -> { node, startedAt, releasedAt, initialReleaseLevel }
 let instrument="piano";
 let octave=4;
 let transpose=0;
 let vIndex=0;
 let bIndex=0;
 let bendTimer=null;
-let bendAmount=0;
+let bendAmount=0; // in semitones
+let vibEnabled=true;
+let modRafId=null;
 let soundfontCache={};
 let loadingInstrument=null;
 let loadToken=0;
@@ -405,6 +415,7 @@ function enableAudio(){
   master=ctx.createGain();
   master.gain.value=Number($("volume").value)/100;
   master.connect(ctx.destination);
+  startModLoop();
  }
 
  if(ctx.state==="suspended"){
@@ -450,6 +461,77 @@ function setValues(obj){
   }
  });
 }
+
+/* LIVE PITCH & VIBRATO MODULATION LOOP */
+
+function getTargetSource(node){
+ if(!node)return null;
+ if(node.detune)return node;
+ if(node.source&&node.source.detune)return node.source;
+ if(node.audioBufferSourceNode&&node.audioBufferSourceNode.detune){
+  return node.audioBufferSourceNode;
+ }
+ return null;
+}
+
+function computeVibratoEnv(voice,nowMs){
+ if(!vibEnabled)return 0;
+
+ const intensityPct=Number($("vIntensity").value);
+ if(intensityPct<=0)return 0;
+
+ const attackMs=Math.max(1,Number($("vAttack").value));
+ const releaseMs=Math.max(1,Number($("vRelease").value));
+
+ let env=0;
+ if(voice.releasedAt===null){
+  env=Math.min(1,(nowMs-voice.startedAt)/attackMs);
+  voice.lastVibEnv=env;
+ }else{
+  const startEnv=voice.lastVibEnv??1;
+  const elapsed=nowMs-voice.releasedAt;
+  const t=Math.min(1,elapsed/releaseMs);
+  env=startEnv*(1-t);
+ }
+
+ // Max ~45 cents vibrato depth at 100% intensity (around +/- 0.45 semitone)
+ const maxCents=45;
+ return env*(intensityPct/100)*maxCents;
+}
+
+function startModLoop(){
+ if(modRafId!==null)return;
+
+ const tick=(nowMs)=>{
+  if(ctx&&voices.size>0){
+   const speedHz=Number($("vSpeed").value);
+   const wave=Math.sin((2*Math.PI*speedHz*nowMs)/1000);
+   const bendCents=bendAmount*100;
+
+   voices.forEach((voice)=>{
+    const src=getTargetSource(voice.node);
+    if(!src||!src.detune)return;
+
+    const vibCents=computeVibratoEnv(voice,nowMs)*wave;
+    const totalCents=bendCents+vibCents;
+
+    try{
+     src.detune.value=totalCents;
+    }catch(e){}
+   });
+  }
+
+  modRafId=requestAnimationFrame(tick);
+ };
+
+ modRafId=requestAnimationFrame(tick);
+}
+
+$("vibToggle").onclick=()=>{
+ vibEnabled=!vibEnabled;
+ $("vibToggle").textContent=vibEnabled?"VIB: ON":"VIB: OFF";
+ $("vibToggle").classList.toggle("active",vibEnabled);
+};
 
 /* SOUND FONT LOADER */
 
@@ -521,6 +603,34 @@ async function loadInstrument(key){
  }
 }
 
+function registerVoice(id,node){
+ voices.set(id,{
+  node:node,
+  startedAt:performance.now(),
+  releasedAt:null,
+  lastVibEnv:0
+ });
+}
+
+function releaseVoice(id,fadeSeconds=.08){
+ const voice=voices.get(id);
+ if(!voice)return;
+
+ voice.releasedAt=performance.now();
+
+ setTimeout(()=>{
+  const current=voices.get(id);
+  if(current!==voice)return;
+  voices.delete(id);
+
+  try{
+   if(voice.node&&typeof voice.node.stop==="function"){
+    voice.node.stop(ctx?ctx.currentTime+.01:0);
+   }
+  }catch(e){}
+ },Math.max(20,fadeSeconds*1000));
+}
+
 function noteOn(note){
  if(voices.has(note))return;
 
@@ -543,38 +653,26 @@ function noteOn(note){
    {
     gain:.85,
     attack:Math.max(.005,attack),
-    release:Math.max(.05,release),
+    release:Math.max(.08,release),
     sustain:1
    }
   );
 
-  voices.set(note,{
-   node:node,
-   player:player,
-   key:key,
-   note:finalNote
-  });
+  registerVoice(note,node);
  });
 }
 
 function noteOff(note){
- const voice=voices.get(note);
- if(!voice)return;
-
- voices.delete(note);
-
- try{
-  if(voice.node&&typeof voice.node.stop==="function"){
-   voice.node.stop(ctx.currentTime+.01);
-  }
- }catch(e){}
+ if(!voices.has(note))return;
+ const releaseSec=Math.max(.08,Number($("vRelease").value)/1000);
+ releaseVoice(note,releaseSec);
 }
 
 function stopAll(){
  voices.forEach((voice)=>{
   try{
    if(voice.node&&typeof voice.node.stop==="function"){
-    voice.node.stop(ctx.currentTime+.01);
+    voice.node.stop(ctx?ctx.currentTime+.01:0);
    }
   }catch(e){}
  });
@@ -604,17 +702,20 @@ $("testTone").onclick=async()=>{
  const player=await loadInstrument(instrument);
  if(!player)return;
 
+ const testId="test_tone";
  const note=60+(octave-4)*12+transpose;
  const node=player.play(note,ctx.currentTime,{
   gain:.85,
   attack:.02,
-  release:.2,
+  release:.3,
   sustain:1
  });
 
+ registerVoice(testId,node);
+
  setTimeout(()=>{
-  try{node.stop(ctx.currentTime+.01)}catch(e){}
- },700);
+  releaseVoice(testId,.3);
+ },900);
 };
 
 /* INSTRUMENT SELECTION */
@@ -805,10 +906,7 @@ $("saveB").onclick=()=>{
 $("resetV").onclick=()=>setValues(vDefaults);
 $("resetB").onclick=()=>setValues(bDefaults);
 
-/* PITCH BEND CONTROL
-   Sample-based pitch modulation will be refined
-   after the sound engine has been tested.
-*/
+/* PITCH BEND CONTROL */
 
 function bend(direction,pressed){
  if(!enableAudio())return;
@@ -821,6 +919,8 @@ function bend(direction,pressed){
 
  if(pressed){
   const start=performance.now();
+  const startBend=bendAmount;
+  const targetBend=direction*range;
 
   bendTimer=setInterval(()=>{
    const t=Math.min(
@@ -828,7 +928,7 @@ function bend(direction,pressed){
     (performance.now()-start)/Math.max(1,attack)
    );
 
-   bendAmount=direction*range*t;
+   bendAmount=startBend+(targetBend-startBend)*t;
   },16);
 
  }else{
@@ -844,6 +944,7 @@ function bend(direction,pressed){
    bendAmount=initial*(1-t);
 
    if(t>=1){
+    bendAmount=0;
     clearInterval(bendTimer);
     bendTimer=null;
    }
