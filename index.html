@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#101827">
-<title>KEYBOARD LIVE KEYS</title>
+<title>KEYBOARD LIVE KEYS · LANDSCAPE</title>
 
 <script src="https://cdn.jsdelivr.net/npm/soundfont-player@0.12.0/dist/soundfont-player.min.js"></script>
 
@@ -28,51 +28,66 @@ html,body{
  min-height:100%;
  background:var(--bg);
  color:var(--text);
- font:15px system-ui,sans-serif;
+ font:14px system-ui,sans-serif;
  overscroll-behavior:none;
 }
-body{padding:12px}
-.app{max-width:620px;margin:auto}
+body{padding:10px}
+.app{
+ max-width:1120px;
+ margin:auto;
+}
 header{
  display:flex;
  justify-content:space-between;
  align-items:center;
- margin:8px 0 16px;
+ margin:4px 0 12px;
+ gap:10px;
 }
-.brand{font-weight:900;font-size:20px}
+.brand{font-weight:900;font-size:18px;line-height:1.15}
 .brand small{
  display:block;
  color:var(--muted);
  font-size:10px;
+ font-weight:600;
 }
 .status{
  color:var(--accent);
  font-size:11px;
  text-align:right;
- max-width:45%;
+ font-weight:700;
 }
 .panel{
  background:var(--panel);
  border:1px solid var(--line);
- border-radius:15px;
- padding:14px;
- margin:12px 0;
+ border-radius:14px;
+ padding:12px;
+ margin:10px 0;
 }
-h2{font-size:14px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center}
+h2{
+ font-size:13px;
+ margin:0 0 10px;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ letter-spacing:.03em;
+}
 .sub,.hint{font-size:11px;color:var(--muted)}
 .grid{
  display:grid;
- grid-template-columns:repeat(2,1fr);
+ grid-template-columns:repeat(4,1fr);
  gap:8px;
+}
+@media(max-width:640px){
+ .grid{grid-template-columns:repeat(2,1fr)}
 }
 button{
  border:1px solid var(--line);
  background:var(--panel2);
  color:var(--text);
  border-radius:10px;
- padding:12px;
+ padding:10px;
  font-weight:700;
- min-height:44px;
+ min-height:42px;
  cursor:pointer;
  touch-action:manipulation;
 }
@@ -87,16 +102,11 @@ button.active{
  border-color:var(--accent);
 }
 .blue{background:#214b79}
-.row{display:flex;gap:8px;margin:9px 0}
-.row>*{flex:1;min-width:0}
+.row{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}
+.row>*{flex:1;min-width:90px}
 .instrument{text-align:left}
-.instrument small{
- display:block;
- color:var(--muted);
- font-weight:400;
-}
-.control{margin:14px 0}
-.control label{font-size:12px}
+.control{margin:10px 0}
+.control label{font-size:12px;display:block;margin-bottom:4px}
 .control output{
  float:right;
  color:var(--accent);
@@ -105,45 +115,74 @@ button.active{
 input[type=range]{
  width:100%;
  accent-color:var(--accent);
+ margin:0;
 }
 .presets{
  display:grid;
- grid-template-columns:repeat(3,1fr);
- gap:7px;
+ grid-template-columns:repeat(6,1fr);
+ gap:6px;
 }
-.preset{padding:10px 4px}
+@media(max-width:640px){
+ .presets{grid-template-columns:repeat(3,1fr)}
+}
+.preset{padding:8px 4px;min-height:40px}
 .preset small{
  display:block;
  font-size:9px;
  color:var(--muted);
 }
 .mini-toggle{
- padding:6px 10px;
- min-height:32px;
+ padding:5px 10px;
+ min-height:30px;
  font-size:11px;
  border-radius:8px;
 }
+
+/* LANDSCAPE ENGINE GRID */
+.engines-grid{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:10px;
+}
+@media(max-width:780px) and (orientation:portrait){
+ .engines-grid{grid-template-columns:1fr}
+}
+
+/* LONG LANDSCAPE KEYBOARD */
 .piano-wrap{
  overflow-x:auto;
- padding:8px 0;
+ padding:6px 0 10px;
  overscroll-behavior-x:contain;
+ -webkit-overflow-scrolling:touch;
 }
 .piano{
  display:flex;
  position:relative;
- min-width:490px;
- height:145px;
+ width:100%;
+ min-width:860px;
+ height:180px;
  touch-action:none;
  user-select:none;
  -webkit-user-select:none;
  -webkit-touch-callout:none;
 }
+@media(max-height:500px) and (orientation:landscape){
+ .piano{
+  height:145px;
+  min-width:920px;
+ }
+ .key{height:140px}
+ .key.black{height:88px}
+ body{padding:6px 10px}
+ .panel{padding:9px 11px;margin:6px 0}
+ header{margin:2px 0 8px}
+}
 .key{
  flex:1;
- height:140px;
+ height:174px;
  background:#edf2fa;
  border:1px solid #9daabd;
- border-radius:0 0 6px 6px;
+ border-radius:0 0 7px 7px;
  color:transparent;
  font-size:0;
  touch-action:none;
@@ -157,16 +196,17 @@ input[type=range]{
  position:absolute;
  z-index:2;
  width:6.2%;
- height:88px;
+ height:108px;
  background:#111c2d;
  border:1px solid #050a12;
- border-radius:0 0 5px 5px;
+ border-radius:0 0 6px 6px;
 }
 .key.down{background:#42d6a4}
 .key.black.down{background:#248b70}
+
 #loadInfo{
  margin-top:8px;
- padding:9px;
+ padding:8px 10px;
  background:#0d1727;
  border:1px solid var(--line);
  border-radius:8px;
@@ -176,9 +216,6 @@ input[type=range]{
 }
 #loadInfo.error{color:#ff9b9b}
 #loadInfo.ready{color:var(--accent)}
-@media(min-width:520px){
- .grid{grid-template-columns:repeat(4,1fr)}
-}
 </style>
 </head>
 
@@ -188,10 +225,98 @@ input[type=range]{
 <header>
  <div class="brand">
   BFBC LIVE KEYS
-  <small>VIRTUAL SOUND MODULE · PROTOTYPE 2.2 DIAG</small>
+  <small>LANDSCAPE SOUND MODULE · PROTOTYPE 2.3 · <em>created by paulm</em></small>
  </div>
  <div class="status" id="status">AUDIO STANDBY</div>
 </header>
+
+<section class="panel">
+ <h2>
+  <span>SOUND TESTER &amp; KEYBOARD</span>
+  <span class="hint" id="range">Octave 4 · Transpose 0</span>
+ </h2>
+
+ <div class="row">
+  <button class="primary" id="enable">ENABLE AUDIO</button>
+  <button id="stop">STOP ALL</button>
+  <button id="octDown">OCT −</button>
+  <button id="octUp">OCT +</button>
+  <button id="transDown">TRANS −</button>
+  <button id="transUp">TRANS +</button>
+ </div>
+
+ <div class="piano-wrap">
+  <div class="piano" id="piano"></div>
+ </div>
+ <div class="hint">Tip: Rotate to Landscape for wider keys. Scroll horizontally if needed.</div>
+</section>
+
+<div class="engines-grid">
+ <section class="panel">
+  <h2>
+   <span>VIBRATO ENGINE</span>
+   <button type="button" class="mini-toggle active" id="vibToggle">VIB: ON</button>
+  </h2>
+
+  <div class="control">
+   <label>Attack <output id="vAttackVal">250 ms</output></label>
+   <input id="vAttack" type="range" min="0" max="3000" value="250">
+  </div>
+
+  <div class="control">
+   <label>Release <output id="vReleaseVal">300 ms</output></label>
+   <input id="vRelease" type="range" min="0" max="3000" value="300">
+  </div>
+
+  <div class="control">
+   <label>Intensity <output id="vIntensityVal">35%</output></label>
+   <input id="vIntensity" type="range" min="0" max="100" value="35">
+  </div>
+
+  <div class="control">
+   <label>Speed <output id="vSpeedVal">5.0 Hz</output></label>
+   <input id="vSpeed" type="range" min="1" max="12" step=".1" value="5">
+  </div>
+
+  <div class="presets" id="vPresets"></div>
+
+  <div class="row">
+   <button id="saveV">SAVE V PRESET</button>
+   <button id="resetV">RESET</button>
+  </div>
+ </section>
+
+ <section class="panel">
+  <h2>PITCH BEND ENGINE</h2>
+
+  <div class="control">
+   <label>Attack <output id="bAttackVal">120 ms</output></label>
+   <input id="bAttack" type="range" min="0" max="1500" value="120">
+  </div>
+
+  <div class="control">
+   <label>Release <output id="bReleaseVal">220 ms</output></label>
+   <input id="bRelease" type="range" min="0" max="1500" value="220">
+  </div>
+
+  <div class="control">
+   <label>Length / Range <output id="bLengthVal">2 semitones</output></label>
+   <input id="bLength" type="range" min="1" max="12" value="2">
+  </div>
+
+  <div class="row">
+   <button class="blue" id="bendDown">HOLD BEND DOWN</button>
+   <button class="blue" id="bendUp">HOLD BEND UP</button>
+  </div>
+
+  <div class="presets" id="bPresets"></div>
+
+  <div class="row">
+   <button id="saveB">SAVE B PRESET</button>
+   <button id="resetB">RESET</button>
+  </div>
+ </section>
+</div>
 
 <section class="panel">
  <h2>INSTRUMENT SELECT</h2>
@@ -211,91 +336,6 @@ input[type=range]{
 </section>
 
 <section class="panel">
- <h2>SOUND TESTER</h2>
- <div class="row">
-  <button class="primary" id="enable">ENABLE AUDIO</button>
-  <button id="stop">STOP ALL</button>
- </div>
-
- <div class="row">
-  <button id="octDown">OCT −</button>
-  <button id="octUp">OCT +</button>
-  <button id="transDown">TRANS −</button>
-  <button id="transUp">TRANS +</button>
- </div>
-
- <div class="hint" id="range">Touch and hold keys to play.</div>
- <div class="piano-wrap">
-  <div class="piano" id="piano"></div>
- </div>
-</section>
-
-<section class="panel">
- <h2>
-  <span>VIBRATO ENGINE</span>
-  <button type="button" class="mini-toggle active" id="vibToggle">VIB: ON</button>
- </h2>
-
- <div class="control">
-  <label>Attack <output id="vAttackVal">250 ms</output></label>
-  <input id="vAttack" type="range" min="0" max="3000" value="250">
- </div>
-
- <div class="control">
-  <label>Release <output id="vReleaseVal">300 ms</output></label>
-  <input id="vRelease" type="range" min="0" max="3000" value="300">
- </div>
-
- <div class="control">
-  <label>Intensity <output id="vIntensityVal">35%</output></label>
-  <input id="vIntensity" type="range" min="0" max="100" value="35">
- </div>
-
- <div class="control">
-  <label>Speed <output id="vSpeedVal">5.0 Hz</output></label>
-  <input id="vSpeed" type="range" min="1" max="12" step=".1" value="5">
- </div>
-
- <div class="presets" id="vPresets"></div>
-
- <div class="row">
-  <button id="saveV">SAVE V PRESET</button>
-  <button id="resetV">RESET</button>
- </div>
-</section>
-
-<section class="panel">
- <h2>PITCH BEND ENGINE</h2>
-
- <div class="control">
-  <label>Attack <output id="bAttackVal">120 ms</output></label>
-  <input id="bAttack" type="range" min="0" max="1500" value="120">
- </div>
-
- <div class="control">
-  <label>Release <output id="bReleaseVal">220 ms</output></label>
-  <input id="bRelease" type="range" min="0" max="1500" value="220">
- </div>
-
- <div class="control">
-  <label>Length / Range <output id="bLengthVal">2 semitones</output></label>
-  <input id="bLength" type="range" min="1" max="12" value="2">
- </div>
-
- <div class="row">
-  <button class="blue" id="bendDown">HOLD BEND DOWN</button>
-  <button class="blue" id="bendUp">HOLD BEND UP</button>
- </div>
-
- <div class="presets" id="bPresets"></div>
-
- <div class="row">
-  <button id="saveB">SAVE B PRESET</button>
-  <button id="resetB">RESET</button>
- </div>
-</section>
-
-<section class="panel">
  <h2>SYSTEM</h2>
 
  <div class="control">
@@ -310,8 +350,8 @@ input[type=range]{
  <p class="hint">Settings are saved locally on this device.</p>
 </section>
 
-<footer class="hint" style="text-align:center;padding:15px">
- BFBC LIVE KEYS · Prototype 2.2 DIAG · <em>created by paulm</em>
+<footer class="hint" style="text-align:center;padding:12px">
+ BFBC LIVE KEYS · Landscape Prototype 2.3 · <em>created by paulm</em>
 </footer>
 
 </div>
@@ -438,7 +478,7 @@ function setValues(obj){
  });
 }
 
-/* SYNTH FALLBACK VOICE (Guaranteed local tone if SoundFont fails) */
+/* SYNTH FALLBACK VOICE */
 function midiToFreq(midi){
  return 440*Math.pow(2,(midi-69)/12);
 }
