@@ -33,17 +33,17 @@ html,body{
 }
 body{padding:10px}
 .app{
- max-width:1120px;
+ max-width:1280px;
  margin:auto;
 }
 header{
  display:flex;
  justify-content:space-between;
  align-items:center;
- margin:4px 0 12px;
+ margin:4px 0 10px;
  gap:10px;
 }
-.brand{font-weight:900;font-size:18px;line-height:1.15}
+.brand{font-weight:900;font-size:17px;line-height:1.15}
 .brand small{
  display:block;
  color:var(--muted);
@@ -85,9 +85,9 @@ button{
  background:var(--panel2);
  color:var(--text);
  border-radius:10px;
- padding:10px;
+ padding:9px 10px;
  font-weight:700;
- min-height:42px;
+ min-height:40px;
  cursor:pointer;
  touch-action:manipulation;
 }
@@ -103,7 +103,7 @@ button.active{
 }
 .blue{background:#214b79}
 .row{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}
-.row>*{flex:1;min-width:90px}
+.row>*{flex:1;min-width:82px}
 .instrument{text-align:left}
 .control{margin:10px 0}
 .control label{font-size:12px;display:block;margin-bottom:4px}
@@ -125,7 +125,7 @@ input[type=range]{
 @media(max-width:640px){
  .presets{grid-template-columns:repeat(3,1fr)}
 }
-.preset{padding:8px 4px;min-height:40px}
+.preset{padding:8px 4px;min-height:38px}
 .preset small{
  display:block;
  font-size:9px;
@@ -138,7 +138,6 @@ input[type=range]{
  border-radius:8px;
 }
 
-/* LANDSCAPE ENGINE GRID */
 .engines-grid{
  display:grid;
  grid-template-columns:1fr 1fr;
@@ -148,41 +147,31 @@ input[type=range]{
  .engines-grid{grid-template-columns:1fr}
 }
 
-/* LONG LANDSCAPE KEYBOARD */
+/* PORTRAIT DEFAULT: clean, non-bloated keys */
 .piano-wrap{
  overflow-x:auto;
- padding:6px 0 10px;
+ padding:6px 0 8px;
  overscroll-behavior-x:contain;
  -webkit-overflow-scrolling:touch;
 }
 .piano{
  display:flex;
  position:relative;
- width:100%;
- min-width:860px;
- height:180px;
+ width:620px;
+ min-width:620px;
+ height:124px;
  touch-action:none;
  user-select:none;
  -webkit-user-select:none;
  -webkit-touch-callout:none;
 }
-@media(max-height:500px) and (orientation:landscape){
- .piano{
-  height:145px;
-  min-width:920px;
- }
- .key{height:140px}
- .key.black{height:88px}
- body{padding:6px 10px}
- .panel{padding:9px 11px;margin:6px 0}
- header{margin:2px 0 8px}
-}
 .key{
- flex:1;
- height:174px;
+ flex:1 0 44.28px;
+ width:44.28px;
+ height:120px;
  background:#edf2fa;
  border:1px solid #9daabd;
- border-radius:0 0 7px 7px;
+ border-radius:0 0 6px 6px;
  color:transparent;
  font-size:0;
  touch-action:none;
@@ -195,14 +184,39 @@ input[type=range]{
 .key.black{
  position:absolute;
  z-index:2;
- width:6.2%;
- height:108px;
+ width:28px;
+ height:76px;
  background:#111c2d;
  border:1px solid #050a12;
- border-radius:0 0 6px 6px;
+ border-radius:0 0 5px 5px;
 }
 .key.down{background:#42d6a4}
 .key.black.down{background:#248b70}
+
+/* LANDSCAPE MODE: long, playable keyboard */
+@media(orientation:landscape){
+ body{padding:6px 10px}
+ header{margin:2px 0 6px}
+ .panel{padding:9px 11px;margin:6px 0}
+ .row{flex-wrap:nowrap;margin:6px 0}
+ .row>*{min-width:0}
+ .piano{
+  width:1120px;
+  min-width:1120px;
+  height:165px;
+ }
+ .key{
+  flex:1 0 80px;
+  width:80px;
+  height:160px;
+  border-radius:0 0 7px 7px;
+ }
+ .key.black{
+  width:48px;
+  height:100px;
+  border-radius:0 0 6px 6px;
+ }
+}
 
 #loadInfo{
  margin-top:8px;
@@ -225,7 +239,7 @@ input[type=range]{
 <header>
  <div class="brand">
   BFBC LIVE KEYS
-  <small>LANDSCAPE SOUND MODULE · PROTOTYPE 2.3 · <em>created by paulm</em></small>
+  <small>LANDSCAPE SOUND MODULE · PROTOTYPE 2.4 · <em>created by paulm</em></small>
  </div>
  <div class="status" id="status">AUDIO STANDBY</div>
 </header>
@@ -248,7 +262,7 @@ input[type=range]{
  <div class="piano-wrap">
   <div class="piano" id="piano"></div>
  </div>
- <div class="hint">Tip: Rotate to Landscape for wider keys. Scroll horizontally if needed.</div>
+ <div class="hint">Rotate phone to Landscape for long keys. Swipe left/right to scroll across the keyboard.</div>
 </section>
 
 <div class="engines-grid">
@@ -351,7 +365,7 @@ input[type=range]{
 </section>
 
 <footer class="hint" style="text-align:center;padding:12px">
- BFBC LIVE KEYS · Landscape Prototype 2.3 · <em>created by paulm</em>
+ BFBC LIVE KEYS · Landscape Prototype 2.4 · <em>created by paulm</em>
 </footer>
 
 </div>
@@ -779,13 +793,16 @@ function keyboard(){
   key.className="key black";
   key.dataset.note=60+(octave-4)*12+semi;
   key.setAttribute("aria-label","Piano key");
-  key.style.left=`calc(${(i+1)*100/14}% - 3.1%)`;
+  key.style.left=`calc(${(i+1)*100/14}% - ${window.matchMedia("(orientation: landscape)").matches ? "24px" : "14px"})`;
   piano.appendChild(key);
   wire(key);
  });
 
  $("range").textContent=`Octave ${octave} · Transpose ${transpose}`;
 }
+
+window.addEventListener("orientationchange",()=>setTimeout(keyboard,120));
+window.addEventListener("resize",()=>setTimeout(keyboard,120));
 
 function wire(key){
  let activePointer=null;
