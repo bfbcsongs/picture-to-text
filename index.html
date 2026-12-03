@@ -1,485 +1,564 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>BFBC Music Analyzer — Standalone</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>BFBC LIVE KEYS</title>
 <style>
-:root{--bg:#0b1117;--panel:#141e29;--panel2:#1b2936;--line:#2a3948;--accent:#41dfb2;--text:#eaf1f8;--muted:#8fa4b9}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,sans-serif}.app{max-width:700px;margin:auto;padding:14px}
-.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 2px 10px}.topLeft{display:flex;align-items:center;gap:10px;min-width:0;flex:1}.iconBadge{width:42px;height:42px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0}.titleWrap{min-width:0;flex:1}h1{font-size:17px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.song{color:var(--muted);font-size:12px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.topRight{display:flex;align-items:center;gap:8px;flex-shrink:0}.fileBtn{position:relative;overflow:hidden;width:42px;height:42px;border-radius:12px;background:var(--panel2);border:1px solid #34485a;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer}.fileBtn:active{transform:scale(.97)}.fileBtn input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}button{border:1px solid #34485a;background:var(--panel2);color:white;border-radius:11px;padding:11px;font-size:14px;font-weight:600;cursor:pointer}button:active{transform:scale(.98)}button:disabled{opacity:.5}.primary{background:var(--accent);color:#09251c;border:0}
-.timelineWrap{position:relative}.timeline{position:relative;height:86px;background:#0d151e;border:1px solid #283949;border-radius:14px;overflow:hidden}.track{position:absolute;inset:0;overflow:hidden}.activeBarFrame{position:absolute;left:50%;top:7px;bottom:7px;width:244px;transform:translateX(-50%);border:1.5px solid var(--accent);border-radius:11px;background:#41dfb20d;z-index:8;pointer-events:none}.barGroup{position:absolute;top:12px;bottom:12px;width:236px;display:flex;gap:3px;will-change:transform;transition:transform .14s cubic-bezier(.22,.8,.36,1),opacity .14s ease}.beatSlot{flex:1;background:#22303f;border:1px solid #324558;border-radius:6px;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;transition:background .06s ease,border-color .06s ease}.beatSlot:first-child{border-top-left-radius:10px;border-bottom-left-radius:10px}.beatSlot:last-child{border-top-right-radius:10px;border-bottom-right-radius:10px}.beatSlot.currentBeat{background:#9fb2c4;border-color:#e2eef9}.beatSlot.currentBeat.hasRoot{border-left:3px solid var(--accent)}.beatSlot.currentBeat .slotChord{color:#08131d}.beatSlot.currentBeat .slotNum{color:#25384b}.slotChord{font-size:18px;font-weight:800;line-height:1;color:#eaf1f8;letter-spacing:-.3px}.slotNum{position:absolute;bottom:4px;right:6px;font-size:10px;font-weight:700;color:#7e95ab}.stripMeta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:var(--muted)}.rootReadout{display:flex;align-items:baseline;gap:8px}.rootBig{font-size:28px;font-weight:800;color:var(--accent);line-height:1}.beatAlignRow{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;margin-top:10px}.beatAlignRow button{padding:9px 8px;font-size:12px}
-input[type=range]{accent-color:var(--accent);width:100%;margin:6px 0 8px}.timeRow{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:8px}.transport{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.transport button{display:flex;align-items:center;justify-content:center;gap:6px;font-size:16px;padding:11px 8px}.toolGrid{display:grid;grid-template-columns:1.35fr 1fr;gap:10px}.toolBox{background:var(--panel2);border:1px solid #2b3d4f;border-radius:12px;padding:11px}.toolHead{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px}.tempoMain{display:flex;align-items:center;justify-content:space-between;gap:8px}.tempoMain button{width:44px;height:44px;padding:0;font-size:20px;border-radius:10px}.tempoNum{text-align:center;flex:1}.tempoNum strong{font-size:26px;font-weight:800;display:block;line-height:1.1}.tempoNum span{font-size:11px;color:var(--accent)}.metroBtn{width:100%;margin-top:4px;padding:10px;font-size:13px;display:flex;align-items:center;justify-content:center;gap:6px}.metroBtn.on{background:var(--accent);color:#09251c;border:0}.analysis{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:var(--panel2);padding:11px 12px;border-radius:10px}.stat label{color:var(--muted);font-size:11px;display:block}.stat strong{font-size:19px;display:block;margin-top:2px}.status{font-size:12px;color:var(--muted);margin-top:9px}
-@media(max-width:440px){.activeBarFrame,.barGroup{width:212px}.slotChord{font-size:16px}.toolGrid{grid-template-columns:1fr}}@media(max-width:380px){.app{padding:10px}.panel{padding:12px}.activeBarFrame,.barGroup{width:192px}}
+:root {
+  --bg:#0b1220;
+  --panel:#131e30;
+  --panel2:#1a2940;
+  --line:#2b3c55;
+  --text:#edf4ff;
+  --muted:#9fb0c8;
+  --accent:#42d6a4;
+  --blue:#65a9ff;
+}
+*{box-sizing:border-box}
+body {
+  margin:0;padding:12px;
+  background:var(--bg);color:var(--text);
+  font:15px system-ui,sans-serif;
+}
+.app{max-width:620px;margin:auto}
+header {
+  display:flex;justify-content:space-between;
+  align-items:center;margin:8px 0 16px;
+}
+.brand{font-weight:900;font-size:20px}
+.brand small{display:block;color:var(--muted);font-size:10px}
+.status{color:var(--accent);font-size:11px}
+.panel {
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:15px;padding:14px;margin:12px 0;
+}
+h2{font-size:14px;margin:0 0 12px}
+.sub,.hint{font-size:11px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+button {
+  border:1px solid var(--line);background:var(--panel2);
+  color:var(--text);border-radius:10px;padding:12px;
+  font-weight:700;min-height:44px;cursor:pointer;
+}
+button.active{border-color:var(--accent);color:var(--accent)}
+.primary{background:var(--accent);color:#06251c;border-color:var(--accent)}
+.blue{background:#214b79}
+.row{display:flex;gap:8px;margin:9px 0}
+.row>*{flex:1}
+.instrument{text-align:left}
+.instrument small{display:block;color:var(--muted);font-weight:400}
+.control{margin:14px 0}
+.control label{font-size:12px}
+.control output{float:right;color:var(--accent);font-weight:bold}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.presets{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.preset{padding:10px 4px}
+.preset small{display:block;font-size:9px;color:var(--muted)}
+.piano-wrap{overflow-x:auto;padding:8px 0}
+.piano{display:flex;position:relative;min-width:490px;height:145px}
+.key{
+  flex:1;height:140px;background:#edf2fa;
+  border:1px solid #9daabd;border-radius:0 0 6px 6px;
+  color:#17243a;display:flex;align-items:flex-end;
+  justify-content:center;padding-bottom:7px;
+  font-size:10px;touch-action:none;
+}
+.key.black{
+  position:absolute;z-index:2;width:6.2%;
+  height:88px;background:#111c2d;
+  border:1px solid #050a12;border-radius:0 0 5px 5px;
+}
+.key.down{background:#42d6a4}
+.key.black.down{background:#248b70}
+@media(min-width:520px){
+ .grid{grid-template-columns:repeat(4,1fr)}
+}
 </style>
 </head>
 <body>
 <div class="app">
-  <div class="topbar">
-    <div class="topLeft">
-      <div class="iconBadge" title="4/4 Auto Analyzer">🎼</div>
-      <div class="titleWrap">
-        <h1>BFBC MUSIC ANALYZER</h1>
-        <div class="song" id="song">Tap 📂 to load an audio track</div>
-      </div>
-    </div>
-    <div class="topRight">
-      <label class="fileBtn" title="Load Music File">
-        📂
-        <input type="file" id="file" accept="audio/*">
-      </label>
-    </div>
-  </div>
 
-  <div class="panel">
-    <div class="timelineWrap">
-      <div class="timeline" id="timeline">
-        <div class="track" id="track"></div>
-        <div class="activeBarFrame"></div>
-      </div>
-    </div>
-    <div class="stripMeta">
-      <div class="rootReadout">
-        <span class="rootBig" id="chord">—</span>
-        <span id="chordInfo">Standalone root detector</span>
-      </div>
-      <span id="speed">100%</span>
-    </div>
-    <div class="beatAlignRow">
-      <button id="tapBeat1" title="Anchor current moment as Beat 1">1️⃣ Set Beat 1 Here</button>
-      <button id="nudgeBack" title="Shift Beat 1 earlier by 40ms">◀ Earlier</button>
-      <button id="nudgeFwd" title="Shift Beat 1 later by 40ms">Later ▶</button>
-    </div>
-    <div class="status" id="timelineStatus">
-      Pre-analyzes beat &amp; root chords in browser • Steps bar-by-bar after beat 4.
-    </div>
-  </div>
+<header>
+ <div class="brand">
+  BFBC LIVE KEYS
+  <small>VIRTUAL SOUND MODULE · PROTOTYPE 1</small>
+ </div>
+ <div class="status" id="status">AUDIO STANDBY</div>
+</header>
 
-  <div class="panel">
-    <input type="range" id="seek" min="0" max="1000" value="0">
-    <div class="timeRow">
-      <span id="current">0:00</span>
-      <span id="total">0:00</span>
-    </div>
-    <div class="transport">
-      <button id="rew" title="Back 5s">⏮</button>
-      <button class="primary" id="play" title="Play / Pause">▶</button>
-      <button id="stop" title="Stop">⏹</button>
-      <button id="fwd" title="Forward 5s">⏭</button>
-    </div>
-  </div>
+<section class="panel">
+<h2>INSTRUMENT SELECT</h2>
+<div class="sub">Choose an instrument to test.</div>
+<div class="grid" id="instruments">
+ <button class="instrument active" data-i="piano">Grand Piano</button>
+ <button class="instrument" data-i="epiano">Electric Piano</button>
+ <button class="instrument" data-i="organ">Organ</button>
+ <button class="instrument" data-i="sax">Saxophone</button>
+ <button class="instrument" data-i="violin">Violin</button>
+ <button class="instrument" data-i="strings">Strings</button>
+ <button class="instrument" data-i="overdrive">Overdrive Guitar</button>
+ <button class="instrument" data-i="distortion">Distortion Guitar</button>
+</div>
+</section>
 
-  <div class="panel">
-    <div class="toolGrid">
-      <div class="toolBox">
-        <div class="toolHead">
-          <span>🎚️ Tempo</span>
-          <span id="bpmStatus">Ready</span>
-        </div>
-        <div class="tempoMain">
-          <button id="minus" title="Slower">−</button>
-          <div class="tempoNum">
-            <strong id="bpm">120</strong>
-            <span id="mark">Moderato</span>
-          </div>
-          <button id="plus" title="Faster">+</button>
-        </div>
-      </div>
+<section class="panel">
+<h2>SOUND TESTER</h2>
+<div class="row">
+<button class="primary" id="enable">ENABLE AUDIO</button>
+<button id="stop">STOP ALL</button>
+</div>
+<div class="row">
+<button id="octDown">OCT −</button>
+<button id="octUp">OCT +</button>
+<button id="transDown">TRANS −</button>
+<button id="transUp">TRANS +</button>
+</div>
+<div class="hint" id="range">Touch and hold keys to play.</div>
+<div class="piano-wrap"><div class="piano" id="piano"></div></div>
+</section>
 
-      <div class="toolBox">
-        <div class="toolHead">
-          <span>🥁 Metronome</span>
-          <span>1–4 (1 accent)</span>
-        </div>
-        <button class="metroBtn" id="metro">🥁 Metro OFF</button>
-      </div>
-    </div>
-  </div>
+<section class="panel">
+<h2>VIBRATO ENGINE</h2>
+<div class="control">
+<label>Attack <output id="vAttackVal">250 ms</output></label>
+<input id="vAttack" type="range" min="0" max="3000" value="250">
+</div>
+<div class="control">
+<label>Release <output id="vReleaseVal">300 ms</output></label>
+<input id="vRelease" type="range" min="0" max="3000" value="300">
+</div>
+<div class="control">
+<label>Intensity <output id="vIntensityVal">35%</output></label>
+<input id="vIntensity" type="range" min="0" max="100" value="35">
+</div>
+<div class="control">
+<label>Speed <output id="vSpeedVal">5 Hz</output></label>
+<input id="vSpeed" type="range" min="1" max="12" step=".1" value="5">
+</div>
+<div class="presets" id="vPresets"></div>
+<div class="row">
+<button id="saveV">SAVE V PRESET</button>
+<button id="resetV">RESET</button>
+</div>
+</section>
 
-  <div class="panel">
-    <div class="analysis">
-      <div class="stat">
-        <label>🎵 Detected BPM</label>
-        <strong id="detected">—</strong>
-      </div>
-      <div class="stat">
-        <label>🕒 Beat (4/4)</label>
-        <strong id="beatNow">—</strong>
-      </div>
-    </div>
-    <div class="status" id="analysisStatus">
-      Runs 100% locally in your browser • No external server needed.
-    </div>
-  </div>
+<section class="panel">
+<h2>PITCH BEND ENGINE</h2>
+<div class="control">
+<label>Attack <output id="bAttackVal">120 ms</output></label>
+<input id="bAttack" type="range" min="0" max="1500" value="120">
+</div>
+<div class="control">
+<label>Release <output id="bReleaseVal">220 ms</output></label>
+<input id="bRelease" type="range" min="0" max="1500" value="220">
+</div>
+<div class="control">
+<label>Length / Range <output id="bLengthVal">2 semitones</output></label>
+<input id="bLength" type="range" min="1" max="12" value="2">
+</div>
+<div class="row">
+<button class="blue" id="bendDown">HOLD BEND DOWN</button>
+<button class="blue" id="bendUp">HOLD BEND UP</button>
+</div>
+<div class="presets" id="bPresets"></div>
+<div class="row">
+<button id="saveB">SAVE B PRESET</button>
+<button id="resetB">RESET</button>
+</div>
+</section>
 
-  <audio id="audio" preload="auto"></audio>
+<section class="panel">
+<h2>SYSTEM</h2>
+<div class="control">
+<label>Master Volume <output id="volumeVal">70%</output></label>
+<input id="volume" type="range" min="0" max="100" value="70">
+</div>
+<button id="testTone" class="primary" style="width:100%">PLAY TEST TONE</button>
+<p class="hint">Settings are saved locally on this device.</p>
+</section>
+
+<footer class="hint" style="text-align:center;padding:15px">
+BFBC LIVE KEYS · Prototype 1
+</footer>
 </div>
 
 <script>
-(()=>{
-const $=id=>document.getElementById(id),audio=$('audio'),fileInput=$('file');
-const NOTES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const $=id=>document.getElementById(id);
 
-let ctx,srcNode,bpm=120,originalBpm=120,playbackRate=1,beatOrigin=0,metroOn=false,metroTimer=null,lastMetroBeat=null,renderTimer=null;
-let chordMap=new Map(),activeChord='',loaded=false,audioBuffer=null,objectURL=null;
+let ctx=null,master=null;
+let voices=new Map();
+let instrument="piano";
+let octave=4,transpose=0;
+let vIndex=0,bIndex=0;
+let bendTimer=null,bendAmount=0;
 
-function timeText(s){if(!Number.isFinite(s))return'0:00';s=Math.max(0,s);return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')}
-function tempoName(v){if(v<40)return'Very slow';if(v<60)return'Largo';if(v<66)return'Larghetto';if(v<76)return'Adagio';if(v<108)return'Andante';if(v<120)return'Moderato';if(v<156)return'Allegro';if(v<176)return'Vivace';if(v<200)return'Presto';return'Prestissimo'}
-function updateTempoUI(){$('bpm').textContent=Math.round(bpm);$('mark').textContent=tempoName(bpm);$('speed').textContent=Math.round(playbackRate*100)+'%'}
-function ensureContext(){if(ctx)return ctx;ctx=new(window.AudioContext||window.webkitAudioContext)();srcNode=ctx.createMediaElementSource(audio);srcNode.connect(ctx.destination);return ctx}
-function updateTempo(){updateTempoUI();audio.playbackRate=playbackRate}
+const vDefaults={
+ vAttack:250,vRelease:300,
+ vIntensity:35,vSpeed:5
+};
+const bDefaults={
+ bAttack:120,bRelease:220,bLength:2
+};
 
-function mixToMono(buffer){
-  const len=buffer.length,mono=new Float32Array(len);
-  for(let c=0;c<buffer.numberOfChannels;c++){const ch=buffer.getChannelData(c);for(let i=0;i<len;i++)mono[i]+=ch[i]/buffer.numberOfChannels}
-  return mono;
+const names={
+ piano:"Grand Piano",epiano:"Electric Piano",
+ organ:"Organ",sax:"Saxophone",
+ violin:"Violin",strings:"Strings",
+ overdrive:"Overdrive Guitar",
+ distortion:"Distortion Guitar"
+};
+
+function readStore(key,defaults){
+ try{return JSON.parse(localStorage.getItem(key))||defaults}
+ catch(e){return defaults}
 }
 
-// Simple 1-pole low-pass filter (~240 Hz) to isolate bass/kick transients for cleaner beat tracking
-function lowPassMono(mono, sr, cutoff=240){
-  const out=new Float32Array(mono.length);
-  const rc=1/(2*Math.PI*cutoff);
-  const dt=1/sr;
-  const alpha=dt/(rc+dt);
-  let prev=0;
-  for(let i=0;i<mono.length;i++){
-    prev=prev+alpha*(mono[i]-prev);
-    out[i]=prev;
-  }
-  return out;
+let vPresets=readStore("bfbc_v_presets",
+ Array.from({length:6},()=>({...vDefaults})));
+let bPresets=readStore("bfbc_b_presets",
+ Array.from({length:6},()=>({...bDefaults})));
+
+function store(key,value){
+ localStorage.setItem(key,JSON.stringify(value));
 }
 
-function analyzeBeatGrid(buffer, mono){
-  const sr=buffer.sampleRate;
-  const bass=lowPassMono(mono, sr, 240);
-  const hop=256;
-
-  const envelope=[];
-  for(let i=0;i<bass.length-hop;i+=hop){
-    let sumBass=0, sumFull=0;
-    for(let j=0;j<hop;j+=2){
-      const b=bass[i+j], f=mono[i+j];
-      sumBass+=b*b; sumFull+=f*f;
-    }
-    envelope.push(Math.sqrt(sumBass/(hop/2))*1.4 + Math.sqrt(sumFull/(hop/2))*0.5);
-  }
-  if(envelope.length<120)return null;
-
-  let meanEnv=0;
-  for(let i=0;i<envelope.length;i++)meanEnv+=envelope[i];
-  meanEnv/=envelope.length;
-
-  const novelty=new Float32Array(envelope.length);
-  for(let i=1;i<envelope.length;i++){
-    const diff=envelope[i]-envelope[i-1];
-    const above=Math.max(0, envelope[i]-meanEnv*0.6);
-    novelty[i]=Math.max(0,diff)*(1+Math.min(2.2, above/(meanEnv+1e-6)));
-  }
-
-  const smooth=new Float32Array(novelty.length);
-  for(let i=1;i<novelty.length-1;i++){
-    smooth[i]=(novelty[i-1]+novelty[i]*2+novelty[i+1])/4;
-  }
-
-  const frameRate=sr/hop;
-  const minBpm=68, maxBpm=175;
-  const minLag=Math.floor(frameRate*60/maxBpm);
-  const maxLag=Math.ceil(frameRate*60/minBpm);
-
-  const lagScores=new Map();
-  let bestLag=minLag, bestScore=-Infinity;
-  for(let lag=minLag;lag<=maxLag;lag++){
-    let score=0;
-    const step=lag>240?2:1;
-    for(let i=lag;i<smooth.length;i+=step)score+=smooth[i]*smooth[i-lag];
-    if(step>1)score*=2;
-    const candBpm=60*frameRate/lag;
-    const tempoBias=(candBpm>=80&&candBpm<=148)?1.08:0.96;
-    const weighted=score*tempoBias;
-    lagScores.set(lag, weighted);
-    if(weighted>bestScore){bestScore=weighted; bestLag=lag;}
-  }
-  if(bestScore<=0)return null;
-
-  const prevScore=lagScores.get(bestLag-1)??bestScore;
-  const nextScore=lagScores.get(bestLag+1)??bestScore;
-  const denom=(prevScore-2*bestScore+nextScore);
-  const delta=denom!==0?0.5*(prevScore-nextScore)/denom:0;
-  const refinedLag=Math.max(1, bestLag+Math.max(-0.5, Math.min(0.5, delta)));
-
-  let estimate=60*frameRate/refinedLag;
-  while(estimate<70)estimate*=2;
-  while(estimate>175)estimate/=2;
-  const finalBpm=Math.round(estimate);
-
-  const peaks=[];
-  for(let i=2;i<smooth.length-2;i++){
-    if(smooth[i]>smooth[i-1]&&smooth[i]>=smooth[i+1]&&smooth[i]>meanEnv*0.35){
-      peaks.push({time:i/frameRate, weight:smooth[i]});
-    }
-  }
-
-  const beatSec=60/finalBpm;
-  let bestPhase=0, bestPhaseScore=-Infinity;
-  for(let k=0;k<120;k++){
-    const phase=(k/120)*beatSec;
-    let sc=0;
-    for(let p=0;p<peaks.length;p++){
-      const pk=peaks[p];
-      if(pk.time>15)break;
-      const dist=Math.abs(((pk.time-phase)%beatSec+beatSec)%beatSec);
-      const err=Math.min(dist, beatSec-dist);
-      sc+=pk.weight*Math.exp(-(err*err)/(2*0.032*0.032));
-    }
-    if(sc>bestPhaseScore){bestPhaseScore=sc; bestPhase=phase;}
-  }
-
-  return {bpm:finalBpm, phase:bestPhase};
+function enableAudio(){
+ if(!ctx){
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC){alert("Web Audio not supported.");return false}
+  ctx=new AC();
+  master=ctx.createGain();
+  master.gain.value=.7;
+  master.connect(ctx.destination);
+ }
+ if(ctx.state==="suspended")ctx.resume();
+ $("status").textContent="AUDIO READY";
+ return true;
 }
 
-function goertzelMag(samples, offset, count, sampleRate, targetFreq){
-  const k=Math.round((count*targetFreq)/sampleRate);
-  const w=(2*Math.PI*k)/count;
-  const coeff=2*Math.cos(w);
-  let s0=0,s1=0,s2=0;
-  for(let i=0;i<count;i++){
-    s0=samples[offset+i]+coeff*s1-s2;
-    s2=s1; s1=s0;
-  }
-  return Math.sqrt(Math.max(0, s1*s1+s2*s2-coeff*s1*s2))/count;
+function updateRange(id,label){
+ $(id+"Val").textContent=label;
 }
 
-// Root-focused pitch-class energy with major/minor triad support
-function sampleRootAtBeat(mono, sr, beatTime){
-  const winSize=4096;
-  const startIdx=Math.max(0, Math.min(mono.length-winSize, Math.floor(beatTime*sr)-winSize/2));
-  if(startIdx<0||startIdx+winSize>mono.length)return null;
+const controls=[
+ ["vAttack",v=>v+" ms"],
+ ["vRelease",v=>v+" ms"],
+ ["vIntensity",v=>v+"%"],
+ ["vSpeed",v=>Number(v).toFixed(1)+" Hz"],
+ ["bAttack",v=>v+" ms"],
+ ["bRelease",v=>v+" ms"],
+ ["bLength",v=>v+" semitones"],
+ ["volume",v=>v+"%"]
+];
 
-  const pcEnergy=new Float64Array(12);
-  let totalAmp=0;
+controls.forEach(([id,format])=>{
+ $(id).addEventListener("input",()=>{
+  updateRange(id,format($(id).value));
+  if(id==="volume"&&master)
+   master.gain.value=Number($(id).value)/100;
+ });
+});
 
-  // Midi 36 (C2 ~65.4Hz) to Midi 64 (E4 ~329.6Hz)
-  for(let m=36;m<=64;m++){
-    const f0=440*Math.pow(2,(m-69)/12);
-    const pc=((m%12)+12)%12;
-    const e0=goertzelMag(mono, startIdx, winSize, sr, f0);
-    const e1=goertzelMag(mono, startIdx, winSize, sr, f0*2);
-    const lowWeight=f0<165?2.0:1.15;
-    pcEnergy[pc]+=(e0*1.4+e1*0.65)*lowWeight;
-    totalAmp+=e0;
-  }
-
-  if(totalAmp<0.015)return null;
-
-  let bestRoot=0, bestScore=-Infinity, secondScore=-Infinity;
-  for(let r=0;r<12;r++){
-    const majThird=(r+4)%12;
-    const minThird=(r+3)%12;
-    const fifth=(r+7)%12;
-    const triadSupport=Math.max(pcEnergy[majThird], pcEnergy[minThird])*0.45 + pcEnergy[fifth]*0.35;
-    const score=pcEnergy[r]*1.35 + triadSupport - totalAmp*0.12;
-    if(score>bestScore){
-      secondScore=bestScore; bestScore=score; bestRoot=r;
-    }else if(score>secondScore){
-      secondScore=score;
-    }
-  }
-
-  const clarity=bestScore>0?(bestScore-secondScore)/bestScore:0;
-  return {root:NOTES[bestRoot], clarity};
+function setValues(obj){
+ Object.entries(obj).forEach(([id,value])=>{
+  $(id).value=value;
+  const item=controls.find(c=>c[0]===id);
+  if(item)updateRange(id,item[1](value));
+ });
 }
 
-function autoArrangeRoots(buffer, beatSec, originSec){
-  chordMap.clear();
-  if(!buffer)return;
-  const mono=mixToMono(buffer);
-  const sr=buffer.sampleRate;
-  const totalBeats=Math.floor((buffer.duration-originSec)/beatSec);
-
-  let currentRoot='';
-  let cand='';
-  let candCount=0;
-
-  for(let b=0;b<totalBeats;b++){
-    const t=originSec+b*beatSec+0.02;
-    const beatInBar=((b%4)+4)%4;
-    const isBeat1Or4=(beatInBar===0||beatInBar===3);
-    const sample=sampleRootAtBeat(mono, sr, t);
-    if(!sample){
-      if(b===0&&currentRoot)chordMap.set(0, currentRoot);
-      continue;
-    }
-
-    const minClarity=(b===0)?0.07:(isBeat1Or4?0.10:0.24);
-    const needed=(b===0||isBeat1Or4)?1:2;
-
-    if(sample.clarity>=minClarity){
-      if(sample.root===cand)candCount++;
-      else{cand=sample.root; candCount=1;}
-
-      if(candCount>=needed&&sample.root!==currentRoot){
-        currentRoot=sample.root;
-        chordMap.set(b, currentRoot);
-      }else if(b===0&&!currentRoot){
-        currentRoot=sample.root;
-        chordMap.set(0, currentRoot);
-      }
-    }
-  }
+function frequency(note){
+ return 440*Math.pow(2,(note-69)/12);
 }
 
-function beatPos(t){
-  const bs=60/originalBpm;
-  const ex=(t-beatOrigin)/bs;
-  const ab=Math.floor(ex);
-  const frac=ex-ab;
-  const beat=((ab%4)+4)%4;
-  const bar=Math.floor(ab/4);
-  return{exact:ex,absBeat:ab,frac,beat,bar};
+function playNote(note){
+ if(!enableAudio())return;
+ if(voices.has(note))return;
+
+ const now=ctx.currentTime;
+ const freq=frequency(note+transpose);
+
+ const output=ctx.createGain();
+ const filter=ctx.createBiquadFilter();
+ output.gain.setValueAtTime(0,now);
+
+ let types=["triangle","sine"];
+ let volume=.18;
+
+ switch(instrument){
+  case "epiano": types=["sine","triangle"];break;
+  case "organ": types=["sine","square"];break;
+  case "sax": types=["sawtooth","triangle"];break;
+  case "violin":
+  case "strings": types=["sawtooth","triangle"];break;
+  case "overdrive": types=["sawtooth","square"];break;
+  case "distortion": types=["square","sawtooth"];break;
+ }
+
+ if(instrument==="distortion")volume=.13;
+ if(instrument==="organ")volume=.12;
+
+ filter.type="lowpass";
+ filter.frequency.value=
+  instrument==="sax"?1500:
+  instrument==="distortion"?3000:3500;
+ filter.connect(output);
+ output.connect(master);
+
+ const oscillators=[];
+ types.forEach((type,index)=>{
+  const osc=ctx.createOscillator();
+  osc.type=type;
+  osc.frequency.value=freq;
+  osc.detune.value=index?5:-4;
+  osc.connect(filter);
+  osc.start();
+  oscillators.push(osc);
+ });
+
+ const attack=instrument==="organ"?.015:
+  instrument==="strings"?.2:.04;
+
+ output.gain.linearRampToValueAtTime(volume,now+attack);
+
+ const lfo=ctx.createOscillator();
+ const lfoGain=ctx.createGain();
+ lfo.type="sine";
+ lfo.frequency.value=Number($("vSpeed").value);
+ lfoGain.gain.value=0;
+ lfo.connect(lfoGain);
+ oscillators.forEach(o=>lfoGain.connect(o.detune));
+ lfo.start();
+
+ const voice={
+  oscillators,output,lfo,lfoGain
+ };
+
+ voices.set(note,voice);
+ updateVibrato(voice);
 }
 
-function syncChord(t){
-  const p=beatPos(t);
-  let found='';
-  for(let b=p.absBeat;b>=0;b--){
-    if(chordMap.has(b)){found=chordMap.get(b);break;}
-  }
-  activeChord=found;
-  $('chord').textContent=found||'—';
-  $('chordInfo').textContent=found?'Root '+found+' • Beat '+(p.beat+1)+' / 4':'Waiting for root';
+function updateVibrato(voice){
+ const now=ctx.currentTime;
+ const depth=Number($("vIntensity").value)*.22;
+ const attack=Number($("vAttack").value)/1000;
+
+ voice.lfo.frequency.setTargetAtTime(
+  Number($("vSpeed").value),now,.03
+ );
+ voice.lfoGain.gain.cancelScheduledValues(now);
+ voice.lfoGain.gain.setValueAtTime(0,now);
+ voice.lfoGain.gain.linearRampToValueAtTime(
+  depth,now+Math.max(.005,attack)
+ );
 }
 
-function reanchor(v){
-  beatOrigin=Math.max(0,v);
-  lastMetroBeat=null;
-  if(audioBuffer){
-    autoArrangeRoots(audioBuffer, 60/originalBpm, beatOrigin);
-  }
-  syncChord(audio.currentTime||0);
-  render();
+function releaseNote(note){
+ const voice=voices.get(note);
+ if(!voice)return;
+
+ voices.delete(note);
+ const now=ctx.currentTime;
+ const release=Number($("vRelease").value)/1000;
+
+ voice.lfoGain.gain.setTargetAtTime(0,now,
+  Math.max(.005,release/4));
+
+ voice.output.gain.setTargetAtTime(.0001,now,
+  Math.max(.008,release/5+.025));
+
+ setTimeout(()=>{
+  voice.oscillators.forEach(o=>o.stop());
+  voice.lfo.stop();
+ },Math.max(150,release*1000+250));
 }
 
-fileInput.onchange=async()=>{
-  const f=fileInput.files?.[0];if(!f)return;
+function stopAll(){
+ [...voices.keys()].forEach(releaseNote);
+ bendAmount=0;
+ clearInterval(bendTimer);
+ bendTimer=null;
+ document.querySelectorAll(".key.down")
+  .forEach(k=>k.classList.remove("down"));
+}
+
+$("enable").onclick=()=>{
+ if(enableAudio())$("enable").textContent="AUDIO ENABLED";
+};
+$("stop").onclick=stopAll;
+$("testTone").onclick=()=>{
+ const note=60+(octave-4)*12;
+ playNote(note);
+ setTimeout(()=>releaseNote(note),700);
+};
+
+document.querySelectorAll(".instrument").forEach(btn=>{
+ btn.onclick=()=>{
   stopAll();
-  if(objectURL)URL.revokeObjectURL(objectURL);
-  objectURL=URL.createObjectURL(f);
-  audio.src=objectURL;audio.load();
-  $('song').textContent=f.name;
-  $('chord').textContent='—';
-  $('chordInfo').textContent='Analyzing track…';
-  $('bpmStatus').textContent='SCANNING';
-  $('detected').textContent='…';
-  $('beatNow').textContent='—';
-  $('analysisStatus').textContent='Analyzing beat grid and root chords locally…';
-  chordMap.clear();activeChord='';beatOrigin=0;loaded=false;
+  instrument=btn.dataset.i;
+  document.querySelectorAll(".instrument")
+   .forEach(b=>b.classList.toggle("active",b===btn));
+ };
+});
 
-  try{
-    ensureContext();
-    const raw=await f.arrayBuffer();
-    audioBuffer=await ctx.decodeAudioData(raw.slice(0));
-    const mono=mixToMono(audioBuffer);
-    const grid=analyzeBeatGrid(audioBuffer, mono);
+function keyboard(){
+ const piano=$("piano");
+ piano.innerHTML="";
+ const whites=[0,2,4,5,7,9,11,12,14,16,17,19,21,23];
+ const black=[1,3,null,6,8,10,null,13,15,null,18,20,22];
+ const labels=["C","D","E","F","G","A","B"];
 
-    if(grid&&grid.bpm){
-      originalBpm=bpm=grid.bpm;
-      beatOrigin=grid.phase||0;
-      $('detected').textContent=grid.bpm+' BPM';
-      $('bpmStatus').textContent=grid.bpm+' BPM';
-    }else{
-      originalBpm=bpm=120;
-      beatOrigin=0;
-      $('detected').textContent='120 (default)';
-      $('bpmStatus').textContent='120 BPM';
-    }
+ whites.forEach((semi,i)=>{
+  const key=document.createElement("div");
+  key.className="key";
+  key.dataset.note=60+(octave-4)*12+semi;
+  key.textContent=labels[[0,2,4,5,7,9,11].indexOf(semi%12)];
+  piano.appendChild(key);
+  wire(key);
+ });
 
-    autoArrangeRoots(audioBuffer, 60/originalBpm, beatOrigin);
-    loaded=true;
-    playbackRate=1;
-    audio.playbackRate=1;
-    syncChord(0);
-    $('analysisStatus').textContent='Ready • '+chordMap.size+' root anchors • Beat 1 at '+beatOrigin.toFixed(2)+'s';
-    $('timelineStatus').textContent='4-beat bars • Steps bar-by-bar after beat 4 • Tap 1️⃣ if Beat 1 needs shift.';
-  }catch(e){
-    loaded=false;
-    $('bpmStatus').textContent='ERROR';
-    $('analysisStatus').textContent='Analysis failed: '+e.message;
-  }
-  updateTempo();
-  render();
-};
+ black.forEach((semi,i)=>{
+  if(semi===null)return;
+  const key=document.createElement("div");
+  key.className="key black";
+  key.dataset.note=60+(octave-4)*12+semi;
+  key.style.left=`calc(${(i+1)*100/14}% - 3.1%)`;
+  piano.appendChild(key);
+  wire(key);
+ });
 
-$('tapBeat1').onclick=()=>{if(loaded)reanchor(audio.currentTime)};
-$('nudgeBack').onclick=()=>{if(loaded)reanchor(beatOrigin-.04)};
-$('nudgeFwd').onclick=()=>{if(loaded)reanchor(beatOrigin+.04)};
-
-$('play').onclick=async()=>{
-  if(!loaded){alert('Load a song first.');return}
-  ensureContext();if(ctx.state==='suspended')await ctx.resume();
-  if(audio.paused){
-    try{await audio.play();$('play').textContent='⏸';startLoop()}
-    catch(e){alert('Could not play audio')}
-  }else{
-    audio.pause();$('play').textContent='▶';stopLoop();render();
-  }
-};
-
-$('stop').onclick=()=>{audio.pause();audio.currentTime=0;lastMetroBeat=null;$('play').textContent='▶';stopLoop();syncChord(0);render()};
-$('rew').onclick=()=>{if(!loaded)return;audio.currentTime=Math.max(0,audio.currentTime-5);lastMetroBeat=null;syncChord(audio.currentTime);render()};
-$('fwd').onclick=()=>{if(!loaded)return;audio.currentTime=Math.min(audio.duration||audio.currentTime+5,audio.currentTime+5);lastMetroBeat=null;syncChord(audio.currentTime);render()};
-audio.onended=()=>{$('play').textContent='▶';stopLoop();render()};
-
-$('minus').onclick=()=>adjust(-1);
-$('plus').onclick=()=>adjust(1);
-function adjust(d){if(!loaded)return;bpm=Math.max(40,Math.min(240,bpm+d));playbackRate=bpm/originalBpm;audio.playbackRate=playbackRate;updateTempo();render()}
-
-$('metro').onclick=async()=>{metroOn=!metroOn;$('metro').textContent=metroOn?'🥁 Metro ON':'🥁 Metro OFF';$('metro').classList.toggle('on',metroOn);lastMetroBeat=null;ensureContext();if(ctx.state==='suspended')await ctx.resume();if(metroOn)startMetro();else stopMetro()};
-function startMetro(){stopMetro();if(!metroOn)return;metroTimer=setInterval(()=>{if(audio.paused)return;const p=beatPos(audio.currentTime);if(p.absBeat!==lastMetroBeat){lastMetroBeat=p.absBeat;click(p.beat===0)}},8)}
-function stopMetro(){if(metroTimer)clearInterval(metroTimer);metroTimer=null;lastMetroBeat=null}
-function click(accent){if(!ctx)return;const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=accent?1250:850;g.gain.setValueAtTime(.0001,ctx.currentTime);g.gain.exponentialRampToValueAtTime(accent?.17:.1,ctx.currentTime+.005);g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.065);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.075)}
-
-function startLoop(){stopLoop();renderTimer=setInterval(()=>{syncChord(audio.currentTime||0);render()},24)}
-function stopLoop(){if(renderTimer)clearInterval(renderTimer);renderTimer=null}
-
-function render(){
-  const track=$('track'),width=$('timeline').clientWidth;if(!width)return;
-  const frame=document.querySelector('.activeBarFrame'),barW=frame?frame.offsetWidth:244,barStep=barW+24,center=width/2;
-  const t=audio.currentTime||0,p=beatPos(t),current=p.bar;
-
-  let stepProgress=0;
-  if(t>0&&p.beat===3&&p.frac>0.82)stepProgress=(p.frac-0.82)/0.18;
-
-  track.innerHTML='';
-  const bars=[current-1,current,current+1];
-  for(const bar of bars){
-    const offset=(bar-current-stepProgress)*barStep,x=center+offset-barW/2;
-    const group=document.createElement('div');
-    group.className='barGroup';
-    group.style.left=x+'px';group.style.width=barW+'px';
-    group.style.opacity=bar===current?'1':'.45';
-    for(let bi=0;bi<4;bi++){
-      const ab=bar*4+bi,slot=document.createElement('div'),ch=chordMap.get(ab)||'',isCurrent=bar===current&&bi===p.beat&&t>0;
-      slot.className='beatSlot'+(isCurrent?' currentBeat':'')+(ch?' hasRoot':'');
-      if(ch){const el=document.createElement('div');el.className='slotChord';el.textContent=ch;slot.appendChild(el)}
-      const num=document.createElement('div');num.className='slotNum';num.textContent=bi+1;slot.appendChild(num);
-      group.appendChild(slot);
-    }
-    track.appendChild(group);
-  }
-  $('beatNow').textContent=(p.beat+1)+' / 4';
-  $('timelineStatus').textContent='Bar '+(p.bar+1)+' • Beat '+(p.beat+1)+' of 4'+(activeChord?' • Root: '+activeChord:'');
+ $("range").textContent=
+  `Octave ${octave} · Transpose ${transpose}`;
 }
 
-audio.ontimeupdate=()=>{if(!audio.duration)return;$('seek').value=audio.currentTime/audio.duration*1000;$('current').textContent=timeText(audio.currentTime);$('total').textContent=timeText(audio.duration)};
-$('seek').oninput=()=>{if(audio.duration){audio.currentTime=audio.duration*($('seek').value/1000);lastMetroBeat=null;syncChord(audio.currentTime);render()}};
+function wire(key){
+ const start=e=>{
+  e.preventDefault();
+  if(key.classList.contains("down"))return;
+  key.classList.add("down");
+  playNote(Number(key.dataset.note));
+ };
+ const end=e=>{
+  e.preventDefault();
+  key.classList.remove("down");
+  releaseNote(Number(key.dataset.note));
+ };
+ key.addEventListener("pointerdown",start);
+ key.addEventListener("pointerup",end);
+ key.addEventListener("pointercancel",end);
+}
 
-function stopAll(){audio.pause();stopLoop();stopMetro();metroOn=false;$('metro').textContent='🥁 Metro OFF';$('metro').classList.remove('on');$('play').textContent='▶';activeChord='';$('chord').textContent='—'}
+$("octDown").onclick=()=>{
+ octave=Math.max(1,octave-1);keyboard();
+};
+$("octUp").onclick=()=>{
+ octave=Math.min(7,octave+1);keyboard();
+};
+$("transDown").onclick=()=>{
+ transpose=Math.max(-12,transpose-1);keyboard();
+};
+$("transUp").onclick=()=>{
+ transpose=Math.min(12,transpose+1);keyboard();
+};
 
-window.addEventListener('resize',render);
-updateTempo();
-render();
-})();
+function drawPresets(type){
+ const list=type==="v"?vPresets:bPresets;
+ const parent=$(type==="v"?"vPresets":"bPresets");
+ const selected=type==="v"?vIndex:bIndex;
+ parent.innerHTML="";
+
+ list.forEach((preset,i)=>{
+  const btn=document.createElement("button");
+  btn.className="preset"+(i===selected?" active":"");
+  btn.innerHTML=(type==="v"?"V":"B")+(i+1)+
+   "<small>LOAD</small>";
+  btn.onclick=()=>{
+   if(type==="v"){
+    vIndex=i;setValues(preset);
+   }else{
+    bIndex=i;setValues(preset);
+   }
+   drawPresets(type);
+  };
+  parent.appendChild(btn);
+ });
+}
+
+$("saveV").onclick=()=>{
+ vPresets[vIndex]={
+  vAttack:+$("vAttack").value,
+  vRelease:+$("vRelease").value,
+  vIntensity:+$("vIntensity").value,
+  vSpeed:+$("vSpeed").value
+ };
+ store("bfbc_v_presets",vPresets);
+ drawPresets("v");
+};
+
+$("saveB").onclick=()=>{
+ bPresets[bIndex]={
+  bAttack:+$("bAttack").value,
+  bRelease:+$("bRelease").value,
+  bLength:+$("bLength").value
+ };
+ store("bfbc_b_presets",bPresets);
+ drawPresets("b");
+};
+
+$("resetV").onclick=()=>setValues(vDefaults);
+$("resetB").onclick=()=>setValues(bDefaults);
+
+function bend(direction,pressed){
+ if(!enableAudio())return;
+ clearInterval(bendTimer);
+
+ const range=Number($("bLength").value);
+ const attack=Number($("bAttack").value);
+ const release=Number($("bRelease").value);
+
+ if(pressed){
+  const start=performance.now();
+  bendTimer=setInterval(()=>{
+   const t=Math.min(1,(performance.now()-start)/Math.max(1,attack));
+   bendAmount=direction*range*t;
+   voices.forEach(v=>v.oscillators.forEach(o=>{
+    o.detune.setTargetAtTime(bendAmount*100,ctx.currentTime,.015);
+   }));
+  },16);
+ }else{
+  const initial=bendAmount;
+  const start=performance.now();
+  bendTimer=setInterval(()=>{
+   const t=Math.min(1,(performance.now()-start)/Math.max(1,release));
+   bendAmount=initial*(1-t);
+   voices.forEach(v=>v.oscillators.forEach(o=>{
+    o.detune.setTargetAtTime(bendAmount*100,ctx.currentTime,.015);
+   }));
+   if(t>=1)clearInterval(bendTimer);
+  },16);
+ }
+}
+
+[["bendUp",1],["bendDown",-1]].forEach(([id,dir])=>{
+ const btn=$(id);
+ btn.addEventListener("pointerdown",e=>{
+  e.preventDefault();bend(dir,true);
+ });
+ ["pointerup","pointercancel","lostpointercapture"].forEach(ev=>{
+  btn.addEventListener(ev,e=>{
+   e.preventDefault();bend(dir,false);
+  });
+ });
+});
+
+setValues({...vDefaults,...bDefaults});
+updateRange("volume","70%");
+drawPresets("v");
+drawPresets("b");
+keyboard();
 </script>
 </body>
 </html>
