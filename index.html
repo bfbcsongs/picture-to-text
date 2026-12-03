@@ -172,6 +172,7 @@ input[type=range]{
  border-radius:8px;
  font-size:11px;
  color:var(--muted);
+ word-break:break-word;
 }
 #loadInfo.error{color:#ff9b9b}
 #loadInfo.ready{color:var(--accent)}
@@ -187,14 +188,14 @@ input[type=range]{
 <header>
  <div class="brand">
   BFBC LIVE KEYS
-  <small>VIRTUAL SOUND MODULE · PROTOTYPE 2.1</small>
+  <small>VIRTUAL SOUND MODULE · PROTOTYPE 2.2 DIAG</small>
  </div>
  <div class="status" id="status">AUDIO STANDBY</div>
 </header>
 
 <section class="panel">
  <h2>INSTRUMENT SELECT</h2>
- <div class="sub">Select an instrument. Samples load online.</div>
+ <div class="sub">Select an instrument. Samples load online (with synth fallback).</div>
 
  <div class="grid" id="instruments">
   <button class="instrument active" data-i="piano">Grand Piano</button>
@@ -206,7 +207,7 @@ input[type=range]{
   <button class="instrument" data-i="overdrive">Overdrive Guitar</button>
   <button class="instrument" data-i="distortion">Distortion Guitar</button>
  </div>
- <div id="loadInfo">SoundFont engine waiting for audio activation.</div>
+ <div id="loadInfo">Press ENABLE AUDIO first to initialize Web Audio.</div>
 </section>
 
 <section class="panel">
@@ -310,7 +311,7 @@ input[type=range]{
 </section>
 
 <footer class="hint" style="text-align:center;padding:15px">
- BFBC LIVE KEYS · Prototype 2.1 · <em>created by paulm</em>
+ BFBC LIVE KEYS · Prototype 2.2 DIAG · <em>created by paulm</em>
 </footer>
 
 </div>
@@ -320,32 +321,22 @@ const $=id=>document.getElementById(id);
 
 let ctx=null;
 let master=null;
-let voices=new Map(); // key -> { node, startedAt, releasedAt, initialReleaseLevel }
+let voices=new Map();
 let instrument="piano";
 let octave=4;
 let transpose=0;
 let vIndex=0;
 let bIndex=0;
 let bendTimer=null;
-let bendAmount=0; // in semitones
+let bendAmount=0;
 let vibEnabled=true;
 let modRafId=null;
 let soundfontCache={};
 let loadingInstrument=null;
 let loadToken=0;
 
-const vDefaults={
- vAttack:250,
- vRelease:300,
- vIntensity:35,
- vSpeed:5
-};
-
-const bDefaults={
- bAttack:120,
- bRelease:220,
- bLength:2
-};
+const vDefaults={vAttack:250,vRelease:300,vIntensity:35,vSpeed:5};
+const bDefaults={bAttack:120,bRelease:220,bLength:2};
 
 const patches={
  piano:"acoustic_grand_piano",
@@ -370,27 +361,14 @@ const names={
 };
 
 function readStore(key,defaults){
- try{
-  return JSON.parse(localStorage.getItem(key))||defaults;
- }catch(e){
-  return defaults;
- }
+ try{return JSON.parse(localStorage.getItem(key))||defaults;}catch(e){return defaults;}
 }
 
-let vPresets=readStore(
- "bfbc_v_presets",
- Array.from({length:6},()=>({...vDefaults}))
-);
-
-let bPresets=readStore(
- "bfbc_b_presets",
- Array.from({length:6},()=>({...bDefaults}))
-);
+let vPresets=readStore("bfbc_v_presets",Array.from({length:6},()=>({...vDefaults})));
+let bPresets=readStore("bfbc_b_presets",Array.from({length:6},()=>({...bDefaults})));
 
 function store(key,value){
- try{
-  localStorage.setItem(key,JSON.stringify(value));
- }catch(e){}
+ try{localStorage.setItem(key,JSON.stringify(value));}catch(e){}
 }
 
 function setStatus(message){
@@ -403,26 +381,30 @@ function setLoadInfo(message,type=""){
  el.className=type;
 }
 
-function enableAudio(){
- if(!ctx){
-  const AC=window.AudioContext||window.webkitAudioContext;
-  if(!AC){
-   setLoadInfo("This browser does not support Web Audio.","error");
-   return false;
-  }
+async function enableAudio(){
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC){
+  setLoadInfo("Web Audio API not supported in this browser.","error");
+  setStatus("NO WEB AUDIO");
+  return false;
+ }
 
+ if(!ctx){
   ctx=new AC();
   master=ctx.createGain();
-  master.gain.value=Number($("volume").value)/100;
+  master.gain.value=Math.max(0.01,Number($("volume").value)/100);
   master.connect(ctx.destination);
   startModLoop();
  }
 
  if(ctx.state==="suspended"){
-  ctx.resume();
+  try{await ctx.resume();}catch(e){
+   setLoadInfo("AudioContext resume failed: "+e.message,"error");
+  }
  }
 
- setStatus("AUDIO READY");
+ $("enable").textContent="AUDIO ENABLED ("+ctx.state+")";
+ setStatus("STATE: "+ctx.state.toUpperCase());
  return true;
 }
 
@@ -442,12 +424,8 @@ controls.forEach(([id,format])=>{
   const value=$(id).value;
   $(id+"Val").textContent=format(value);
 
-  if(id==="volume"&&master){
-   master.gain.setTargetAtTime(
-    Number(value)/100,
-    ctx.currentTime,
-    .02
-   );
+  if(id==="volume"&&master&&ctx){
+   master.gain.setTargetAtTime(Number(value)/100,ctx.currentTime,.02);
   }
  });
 });
@@ -456,16 +434,52 @@ function setValues(obj){
  Object.entries(obj).forEach(([id,value])=>{
   $(id).value=value;
   const item=controls.find(c=>c[0]===id);
-  if(item){
-   $(id+"Val").textContent=item[1](value);
-  }
+  if(item)$(id+"Val").textContent=item[1](value);
  });
 }
 
-/* LIVE PITCH & VIBRATO MODULATION LOOP */
+/* SYNTH FALLBACK VOICE (Guaranteed local tone if SoundFont fails) */
+function midiToFreq(midi){
+ return 440*Math.pow(2,(midi-69)/12);
+}
+
+function createSynthVoice(midiNote){
+ const osc=ctx.createOscillator();
+ const gain=ctx.createGain();
+ const baseFreq=midiToFreq(midiNote);
+
+ osc.type=(instrument==="distortion"||instrument==="overdrive")?"sawtooth":"triangle";
+ osc.frequency.setValueAtTime(baseFreq,ctx.currentTime);
+
+ const now=ctx.currentTime;
+ const attackSec=Math.max(0.005,Number($("vAttack").value)/1000);
+ gain.gain.setValueAtTime(0.0001,now);
+ gain.gain.exponentialRampToValueAtTime(0.35,now+attackSec);
+
+ osc.connect(gain);
+ gain.connect(master);
+ osc.start(now);
+
+ return {
+  isSynth:true,
+  osc,
+  gain,
+  baseFreq,
+  stop(when){
+   try{
+    const t=when||ctx.currentTime;
+    gain.gain.cancelScheduledValues(t);
+    gain.gain.setValueAtTime(Math.max(0.0001,gain.gain.value),t);
+    gain.gain.exponentialRampToValueAtTime(0.0001,t+0.08);
+    osc.stop(t+0.09);
+   }catch(e){}
+  }
+ };
+}
 
 function getTargetSource(node){
  if(!node)return null;
+ if(node.isSynth)return node;
  if(node.detune)return node;
  if(node.source&&node.source.detune)return node.source;
  if(node.audioBufferSourceNode&&node.audioBufferSourceNode.detune){
@@ -476,7 +490,6 @@ function getTargetSource(node){
 
 function computeVibratoEnv(voice,nowMs){
  if(!vibEnabled)return 0;
-
  const intensityPct=Number($("vIntensity").value);
  if(intensityPct<=0)return 0;
 
@@ -494,9 +507,7 @@ function computeVibratoEnv(voice,nowMs){
   env=startEnv*(1-t);
  }
 
- // Max ~45 cents vibrato depth at 100% intensity (around +/- 0.45 semitone)
- const maxCents=45;
- return env*(intensityPct/100)*maxCents;
+ return env*(intensityPct/100)*45;
 }
 
 function startModLoop(){
@@ -510,13 +521,16 @@ function startModLoop(){
 
    voices.forEach((voice)=>{
     const src=getTargetSource(voice.node);
-    if(!src||!src.detune)return;
+    if(!src)return;
 
-    const vibCents=computeVibratoEnv(voice,nowMs)*wave;
-    const totalCents=bendCents+vibCents;
+    const totalCents=bendCents+(computeVibratoEnv(voice,nowMs)*wave);
 
     try{
-     src.detune.value=totalCents;
+     if(src.isSynth&&src.osc){
+      src.osc.frequency.value=src.baseFreq*Math.pow(2,totalCents/1200);
+     }else if(src.detune){
+      src.detune.value=totalCents;
+     }
     }catch(e){}
    });
   }
@@ -534,42 +548,36 @@ $("vibToggle").onclick=()=>{
 };
 
 /* SOUND FONT LOADER */
-
 async function loadInstrument(key){
- if(!enableAudio())return null;
+ const ok=await enableAudio();
+ if(!ok)return null;
 
  if(soundfontCache[key]){
-  setLoadInfo(names[key]+" ready.","ready");
+  setLoadInfo(names[key]+" SoundFont ready.","ready");
   return soundfontCache[key];
  }
 
  if(typeof Soundfont==="undefined"){
-  setLoadInfo("SoundFont library failed to load. Check internet connection.","error");
-  setStatus("ENGINE ERROR");
+  setLoadInfo("SoundFont CDN not loaded. Using built-in Synth fallback (bend & vibrato active).","error");
+  setStatus("SYNTH FALLBACK");
   return null;
  }
 
- if(loadingInstrument===key){
-  return null;
- }
+ if(loadingInstrument===key)return null;
 
  loadingInstrument=key;
  const token=++loadToken;
 
- setStatus("LOADING");
- setLoadInfo("Loading "+names[key]+" samples. Please wait...");
+ setStatus("LOADING SF");
+ setLoadInfo("Loading "+names[key]+" from SoundFont CDN...");
 
  try{
-  const noteList=[];
-  for(let n=24;n<=108;n++)noteList.push(n);
-
   const player=await Soundfont.instrument(
    ctx,
    patches[key],
    {
     soundfont:"FluidR3_GM",
     destination:master,
-    notes:noteList,
     format:"mp3"
    }
   );
@@ -577,35 +585,27 @@ async function loadInstrument(key){
   soundfontCache[key]=player;
 
   if(token===loadToken){
-   setLoadInfo(names[key]+" samples loaded.","ready");
-   setStatus("AUDIO READY");
+   setLoadInfo(names[key]+" SoundFont loaded.","ready");
+   setStatus("READY ("+ctx.state+")");
   }
-
   return player;
-
  }catch(error){
-  console.error(error);
-
   if(token===loadToken){
    setLoadInfo(
-    "Unable to load "+names[key]+". Check your internet connection and try again.",
+    "SoundFont load failed ("+(error&&error.message?error.message:error)+"). Using Synth fallback.",
     "error"
    );
-   setStatus("LOAD ERROR");
+   setStatus("SYNTH FALLBACK");
   }
-
   return null;
-
  }finally{
-  if(loadingInstrument===key){
-   loadingInstrument=null;
-  }
+  if(loadingInstrument===key)loadingInstrument=null;
  }
 }
 
 function registerVoice(id,node){
  voices.set(id,{
-  node:node,
+  node,
   startedAt:performance.now(),
   releasedAt:null,
   lastVibEnv:0
@@ -631,35 +631,31 @@ function releaseVoice(id,fadeSeconds=.08){
  },Math.max(20,fadeSeconds*1000));
 }
 
-function noteOn(note){
+async function noteOn(note){
+ if(voices.has(note))return;
+ const key=instrument;
+ const finalNote=note+transpose;
+
+ const player=await loadInstrument(key);
+ if(instrument!==key)return;
+ if(!document.querySelector('.key[data-note="'+note+'"].down'))return;
  if(voices.has(note))return;
 
- const key=instrument;
+ let node=null;
+ if(player){
+  const attack=Math.max(.005,Number($("vAttack").value)/1000);
+  const release=Math.max(.08,Number($("vRelease").value)/1000);
+  node=player.play(finalNote,ctx.currentTime,{
+   gain:.9,
+   attack,
+   release,
+   sustain:1
+  });
+ }else{
+  node=createSynthVoice(finalNote);
+ }
 
- loadInstrument(key).then(player=>{
-  if(!player)return;
-
-  if(instrument!==key)return;
-  if(!document.querySelector('.key[data-note="'+note+'"].down'))return;
-  if(voices.has(note))return;
-
-  const finalNote=note+transpose;
-  const attack=Number($("vAttack").value)/1000;
-  const release=Number($("vRelease").value)/1000;
-
-  const node=player.play(
-   finalNote,
-   ctx.currentTime,
-   {
-    gain:.85,
-    attack:Math.max(.005,attack),
-    release:Math.max(.08,release),
-    sustain:1
-   }
-  );
-
-  registerVoice(note,node);
- });
+ registerVoice(note,node);
 }
 
 function noteOff(note){
@@ -676,7 +672,6 @@ function stopAll(){
    }
   }catch(e){}
  });
-
  voices.clear();
 
  bendAmount=0;
@@ -689,70 +684,45 @@ function stopAll(){
 }
 
 $("enable").onclick=async()=>{
- if(!enableAudio())return;
- $("enable").textContent="AUDIO ENABLED";
+ const ok=await enableAudio();
+ if(!ok)return;
  await loadInstrument(instrument);
 };
 
 $("stop").onclick=stopAll;
 
 $("testTone").onclick=async()=>{
- if(!enableAudio())return;
+ const ok=await enableAudio();
+ if(!ok)return;
 
  const player=await loadInstrument(instrument);
- if(!player)return;
-
  const testId="test_tone";
  const note=60+(octave-4)*12+transpose;
- const node=player.play(note,ctx.currentTime,{
-  gain:.85,
-  attack:.02,
-  release:.3,
-  sustain:1
- });
+
+ const node=player
+  ? player.play(note,ctx.currentTime,{gain:.9,attack:.02,release:.3,sustain:1})
+  : createSynthVoice(note);
 
  registerVoice(testId,node);
-
- setTimeout(()=>{
-  releaseVoice(testId,.3);
- },900);
+ setTimeout(()=>releaseVoice(testId,.3),900);
 };
-
-/* INSTRUMENT SELECTION */
 
 document.querySelectorAll(".instrument").forEach(btn=>{
  btn.onclick=async()=>{
   stopAll();
-
   instrument=btn.dataset.i;
-
-  document.querySelectorAll(".instrument").forEach(b=>{
-   b.classList.toggle("active",b===btn);
-  });
-
-  if(ctx){
-   await loadInstrument(instrument);
-  }else{
-   setLoadInfo("Press ENABLE AUDIO to load "+names[instrument]+".");
-  }
+  document.querySelectorAll(".instrument").forEach(b=>b.classList.toggle("active",b===btn));
+  if(ctx)await loadInstrument(instrument);
+  else setLoadInfo("Press ENABLE AUDIO to load "+names[instrument]+".");
  };
 });
-
-/* VIRTUAL KEYBOARD */
 
 function keyboard(){
  const piano=$("piano");
  piano.innerHTML="";
 
- const whites=[
-  0,2,4,5,7,9,11,
-  12,14,16,17,19,21,23
- ];
-
- const black=[
-  1,3,null,6,8,10,null,
-  13,15,null,18,20,22
- ];
+ const whites=[0,2,4,5,7,9,11,12,14,16,17,19,21,23];
+ const black=[1,3,null,6,8,10,null,13,15,null,18,20,22];
 
  whites.forEach((semi)=>{
   const key=document.createElement("div");
@@ -765,19 +735,16 @@ function keyboard(){
 
  black.forEach((semi,i)=>{
   if(semi===null)return;
-
   const key=document.createElement("div");
   key.className="key black";
   key.dataset.note=60+(octave-4)*12+semi;
   key.setAttribute("aria-label","Piano key");
   key.style.left=`calc(${(i+1)*100/14}% - 3.1%)`;
-
   piano.appendChild(key);
   wire(key);
  });
 
- $("range").textContent=
-  `Octave ${octave} · Transpose ${transpose}`;
+ $("range").textContent=`Octave ${octave} · Transpose ${transpose}`;
 }
 
 function wire(key){
@@ -785,26 +752,19 @@ function wire(key){
 
  const start=e=>{
   e.preventDefault();
-
   if(activePointer!==null)return;
-
   activePointer=e.pointerId;
   key.classList.add("down");
-
   try{key.setPointerCapture(e.pointerId)}catch(err){}
-
   noteOn(Number(key.dataset.note));
  };
 
  const end=e=>{
   if(activePointer===null)return;
   if(e.pointerId!==undefined&&e.pointerId!==activePointer)return;
-
   e.preventDefault();
-
   activePointer=null;
   key.classList.remove("down");
-
   noteOff(Number(key.dataset.note));
  };
 
@@ -812,7 +772,6 @@ function wire(key){
  key.addEventListener("pointerup",end);
  key.addEventListener("pointercancel",end);
  key.addEventListener("lostpointercapture",end);
-
  key.addEventListener("contextmenu",e=>e.preventDefault());
  key.addEventListener("selectstart",e=>e.preventDefault());
  key.addEventListener("dragstart",e=>e.preventDefault());
@@ -821,35 +780,15 @@ function wire(key){
 $("piano").addEventListener("contextmenu",e=>e.preventDefault());
 $("piano").addEventListener("selectstart",e=>e.preventDefault());
 
-$("octDown").onclick=()=>{
- stopAll();
- octave=Math.max(1,octave-1);
- keyboard();
-};
-
-$("octUp").onclick=()=>{
- stopAll();
- octave=Math.min(7,octave+1);
- keyboard();
-};
-
-$("transDown").onclick=()=>{
- transpose=Math.max(-12,transpose-1);
- $("range").textContent=`Octave ${octave} · Transpose ${transpose}`;
-};
-
-$("transUp").onclick=()=>{
- transpose=Math.min(12,transpose+1);
- $("range").textContent=`Octave ${octave} · Transpose ${transpose}`;
-};
-
-/* PRESETS */
+$("octDown").onclick=()=>{stopAll();octave=Math.max(1,octave-1);keyboard();};
+$("octUp").onclick=()=>{stopAll();octave=Math.min(7,octave+1);keyboard();};
+$("transDown").onclick=()=>{transpose=Math.max(-12,transpose-1);$("range").textContent=`Octave ${octave} · Transpose ${transpose}`;};
+$("transUp").onclick=()=>{transpose=Math.min(12,transpose+1);$("range").textContent=`Octave ${octave} · Transpose ${transpose}`;};
 
 function drawPresets(type){
  const list=type==="v"?vPresets:bPresets;
  const parent=$(type==="v"?"vPresets":"bPresets");
  const selected=type==="v"?vIndex:bIndex;
-
  parent.innerHTML="";
 
  list.forEach((preset,i)=>{
@@ -866,13 +805,8 @@ function drawPresets(type){
   btn.appendChild(small);
 
   btn.onclick=()=>{
-   if(type==="v"){
-    vIndex=i;
-    setValues(preset);
-   }else{
-    bIndex=i;
-    setValues(preset);
-   }
+   if(type==="v"){vIndex=i;setValues(preset);}
+   else{bIndex=i;setValues(preset);}
    drawPresets(type);
   };
 
@@ -887,7 +821,6 @@ $("saveV").onclick=()=>{
   vIntensity:+$("vIntensity").value,
   vSpeed:+$("vSpeed").value
  };
-
  store("bfbc_v_presets",vPresets);
  drawPresets("v");
 };
@@ -898,7 +831,6 @@ $("saveB").onclick=()=>{
   bRelease:+$("bRelease").value,
   bLength:+$("bLength").value
  };
-
  store("bfbc_b_presets",bPresets);
  drawPresets("b");
 };
@@ -906,11 +838,8 @@ $("saveB").onclick=()=>{
 $("resetV").onclick=()=>setValues(vDefaults);
 $("resetB").onclick=()=>setValues(bDefaults);
 
-/* PITCH BEND CONTROL */
-
 function bend(direction,pressed){
- if(!enableAudio())return;
-
+ enableAudio();
  clearInterval(bendTimer);
 
  const range=Number($("bLength").value);
@@ -923,24 +852,15 @@ function bend(direction,pressed){
   const targetBend=direction*range;
 
   bendTimer=setInterval(()=>{
-   const t=Math.min(
-    1,
-    (performance.now()-start)/Math.max(1,attack)
-   );
-
+   const t=Math.min(1,(performance.now()-start)/Math.max(1,attack));
    bendAmount=startBend+(targetBend-startBend)*t;
   },16);
-
  }else{
   const initial=bendAmount;
   const start=performance.now();
 
   bendTimer=setInterval(()=>{
-   const t=Math.min(
-    1,
-    (performance.now()-start)/Math.max(1,release)
-   );
-
+   const t=Math.min(1,(performance.now()-start)/Math.max(1,release));
    bendAmount=initial*(1-t);
 
    if(t>=1){
@@ -960,7 +880,6 @@ function bend(direction,pressed){
   e.preventDefault();
   if(held)return;
   held=true;
-
   try{btn.setPointerCapture(e.pointerId)}catch(err){}
   bend(dir,true);
  });
@@ -976,11 +895,8 @@ function bend(direction,pressed){
  btn.addEventListener("lostpointercapture",end);
 });
 
-/* INITIALIZE */
-
 setValues({...vDefaults,...bDefaults});
 $("volumeVal").textContent="70%";
-
 drawPresets("v");
 drawPresets("b");
 keyboard();
