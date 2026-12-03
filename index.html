@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#101827">
-<title>PRO LIVE KEYS</title>
+<title>PRO LIVE KEYS · AMP EDITION</title>
 
 <script src="https://cdn.jsdelivr.net/npm/soundfont-player@0.12.0/dist/soundfont-player.min.js"></script>
 
@@ -18,6 +18,7 @@
  --muted:#9fb0c8;
  --accent:#42d6a4;
  --blue:#65a9ff;
+ --hot:#ff6b4a;
 }
 *{
  box-sizing:border-box;
@@ -99,6 +100,10 @@ button:disabled{opacity:.45}
 button.active{
  border-color:var(--accent);
  color:var(--accent);
+}
+button.hot.active{
+ border-color:var(--hot);
+ color:var(--hot);
 }
 .primary{
  background:var(--accent);
@@ -239,7 +244,7 @@ input[type=range]{
  <header>
   <div class="brand">
    PRO LIVE KEYS
-   <small>SOUND MODULE · PROTOTYPE 2.7 · <em>created by paulm</em></small>
+   <small>AMP &amp; DISTORTION MODULE · PROTOTYPE 2.8 · <em>created by paulm</em></small>
   </div>
   <div class="status" id="status">AUDIO STANDBY</div>
  </header>
@@ -264,7 +269,7 @@ input[type=range]{
   </div>
 
   <div class="hint">
-   Rotate to Landscape for longer keys. Scroll down freely to access all sections.
+   Rotate to Landscape for longer keys. Select Distortion Guitar below to engage the Amp &amp; Cab circuit.
   </div>
  </section>
 
@@ -338,8 +343,11 @@ input[type=range]{
  </div>
 
  <section class="panel">
-  <h2>INSTRUMENT SELECT</h2>
-  <div class="sub">Select an instrument. Samples load online (with synth fallback).</div>
+  <h2>
+   <span>INSTRUMENT SELECT</span>
+   <button type="button" class="mini-toggle hot" id="ampToggle">AMP DRIVE: AUTO</button>
+  </h2>
+  <div class="sub">Overdrive &amp; Distortion automatically route through the Tube Clipping + 4x12 Cab filter.</div>
 
   <div class="grid" id="instruments">
    <button class="instrument active" data-i="piano">Grand Piano</button>
@@ -356,7 +364,12 @@ input[type=range]{
  </section>
 
  <section class="panel">
-  <h2>SYSTEM</h2>
+  <h2>SYSTEM &amp; AMP DRIVE</h2>
+
+  <div class="control">
+   <label>Distortion Gain / Drive <output id="driveVal">75%</output></label>
+   <input id="drive" type="range" min="0" max="100" value="75">
+  </div>
 
   <div class="control">
    <label>Master Volume (Boosted) <output id="volumeVal">85%</output></label>
@@ -371,7 +384,7 @@ input[type=range]{
  </section>
 
  <footer class="hint" style="text-align:center;padding:12px">
-  PRO LIVE KEYS · Prototype 2.7 · <em>created by paulm</em>
+  PRO LIVE KEYS · Amp Prototype 2.8 · <em>created by paulm</em>
  </footer>
 
 </div>
@@ -380,10 +393,19 @@ input[type=range]{
 const $=id=>document.getElementById(id);
 
 let ctx=null;
+let instrumentBus=null;
+let dryGain=null;
+let wetGain=null;
+let preBoost=null;
+let shaper=null;
+let cabFilter=null;
+let postAmpGain=null;
 let master=null;
 let compressor=null;
+
 let voices=new Map();
 let instrument="piano";
+let ampMode="auto"; // "auto" | "on" | "off"
 let octave=4;
 let transpose=0;
 let vIndex=0;
@@ -471,6 +493,53 @@ function computeMasterGain(sliderVal){
  return Math.pow(norm,1.25)*2.4;
 }
 
+/* TUBE / HIGH-GAIN WAVESHAPER CURVE */
+function makeDistortionCurve(drivePct,isHighGain){
+ const amount=Math.max(1,drivePct)*(isHighGain?4.5:1.8);
+ const samples=44100;
+ const curve=new Float32Array(samples);
+ const deg=Math.PI/180;
+
+ for(let i=0;i<samples;i++){
+  const x=(i*2)/samples-1;
+  // Asymmetric tube-like clipping for warm harmonics
+  const asym=x>=0?x:x*0.85;
+  curve[i]=((3+amount)*asym*22*deg)/(Math.PI+amount*Math.abs(asym));
+ }
+ return curve;
+}
+
+function updateAmpRouting(){
+ if(!ctx||!dryGain||!wetGain)return;
+
+ const isGuitarDrive=(instrument==="distortion"||instrument==="overdrive");
+ const active=(ampMode==="on")||(ampMode==="auto"&&isGuitarDrive);
+ const isHighGain=(instrument==="distortion"||ampMode==="on");
+ const drivePct=Number($("drive").value);
+
+ shaper.curve=makeDistortionCurve(drivePct,isHighGain);
+ cabFilter.frequency.setTargetAtTime(isHighGain?3500:4400,ctx.currentTime,0.02);
+
+ if(active){
+  dryGain.gain.setTargetAtTime(0.05,ctx.currentTime,0.02);
+  wetGain.gain.setTargetAtTime(1.0,ctx.currentTime,0.02);
+  postAmpGain.gain.setTargetAtTime(isHighGain?0.85:0.95,ctx.currentTime,0.02);
+ }else{
+  dryGain.gain.setTargetAtTime(1.0,ctx.currentTime,0.02);
+  wetGain.gain.setTargetAtTime(0.0,ctx.currentTime,0.02);
+ }
+}
+
+$("ampToggle").onclick=()=>{
+ if(ampMode==="auto")ampMode="on";
+ else if(ampMode==="on")ampMode="off";
+ else ampMode="auto";
+
+ $("ampToggle").textContent="AMP DRIVE: "+ampMode.toUpperCase();
+ $("ampToggle").classList.toggle("active",ampMode!=="off");
+ updateAmpRouting();
+};
+
 async function enableAudio(){
  const AC=window.AudioContext||window.webkitAudioContext;
 
@@ -482,6 +551,32 @@ async function enableAudio(){
 
  if(!ctx){
   ctx=new AC();
+
+  instrumentBus=ctx.createGain();
+  instrumentBus.gain.value=1.0;
+
+  dryGain=ctx.createGain();
+  wetGain=ctx.createGain();
+
+  // Mid-hump pre-EQ (850Hz) before clipping so leads sing
+  preBoost=ctx.createBiquadFilter();
+  preBoost.type="peaking";
+  preBoost.frequency.value=850;
+  preBoost.Q.value=1.1;
+  preBoost.gain.value=9;
+
+  shaper=ctx.createWaveShaper();
+  shaper.oversample="4x";
+
+  // Guitar Speaker Cab Simulator (rolls off harsh fizz above 3.5kHz)
+  cabFilter=ctx.createBiquadFilter();
+  cabFilter.type="lowpass";
+  cabFilter.frequency.value=3500;
+  cabFilter.Q.value=1.2;
+
+  postAmpGain=ctx.createGain();
+  postAmpGain.gain.value=0.9;
+
   master=ctx.createGain();
   master.gain.value=computeMasterGain($("volume").value);
 
@@ -492,8 +587,22 @@ async function enableAudio(){
   compressor.attack.value=0.004;
   compressor.release.value=0.15;
 
+  // Dry Path
+  instrumentBus.connect(dryGain);
+  dryGain.connect(master);
+
+  // Wet Amp Distortion Path
+  instrumentBus.connect(preBoost);
+  preBoost.connect(shaper);
+  shaper.connect(cabFilter);
+  cabFilter.connect(postAmpGain);
+  postAmpGain.connect(wetGain);
+  wetGain.connect(master);
+
   master.connect(compressor);
   compressor.connect(ctx.destination);
+
+  updateAmpRouting();
   startModLoop();
  }
 
@@ -518,6 +627,7 @@ const controls=[
  ["bAttack",v=>v+" ms"],
  ["bRelease",v=>v+" ms"],
  ["bLength",v=>v+" semitones"],
+ ["drive",v=>v+"%"],
  ["volume",v=>v+"%"]
 ];
 
@@ -532,6 +642,9 @@ controls.forEach(([id,format])=>{
     ctx.currentTime,
     .02
    );
+  }
+  if(id==="drive"){
+   updateAmpRouting();
   }
  });
 });
@@ -550,41 +663,63 @@ function midiToFreq(midi){
  return 440*Math.pow(2,(midi-69)/12);
 }
 
+/* RICH HARMONIC GUITAR/SYNTH FALLBACK VOICE */
 function createSynthVoice(midiNote){
- const osc=ctx.createOscillator();
- const gain=ctx.createGain();
  const baseFreq=midiToFreq(midiNote);
-
- osc.type=(instrument==="distortion"||instrument==="overdrive")
-  ?"sawtooth":"triangle";
-
- osc.frequency.setValueAtTime(baseFreq,ctx.currentTime);
-
  const now=ctx.currentTime;
  const attackSec=Math.max(.005,Number($("vAttack").value)/1000);
 
- gain.gain.setValueAtTime(.0001,now);
- gain.gain.exponentialRampToValueAtTime(.65,now+attackSec);
+ const osc1=ctx.createOscillator();
+ const osc2=ctx.createOscillator();
+ const subOsc=ctx.createOscillator();
+ const mixGain=ctx.createGain();
 
- osc.connect(gain);
- gain.connect(master);
- osc.start(now);
+ const isGuitar=(instrument==="distortion"||instrument==="overdrive");
+ osc1.type=isGuitar?"sawtooth":"triangle";
+ osc2.type=isGuitar?"square":"sine";
+ subOsc.type="triangle";
+
+ osc1.frequency.setValueAtTime(baseFreq,now);
+ osc2.frequency.setValueAtTime(baseFreq*1.003,now); // slight chorus/thickener
+ subOsc.frequency.setValueAtTime(baseFreq*0.5,now); // power-chord sub body
+
+ const osc2Gain=ctx.createGain();
+ osc2Gain.gain.value=isGuitar?0.45:0.15;
+
+ const subGain=ctx.createGain();
+ subGain.gain.value=isGuitar?0.35:0.1;
+
+ mixGain.gain.setValueAtTime(.0001,now);
+ mixGain.gain.exponentialRampToValueAtTime(.75,now+attackSec);
+
+ osc1.connect(mixGain);
+ osc2.connect(osc2Gain);
+ osc2Gain.connect(mixGain);
+ subOsc.connect(subGain);
+ subGain.connect(mixGain);
+
+ mixGain.connect(instrumentBus);
+
+ osc1.start(now);
+ osc2.start(now);
+ subOsc.start(now);
 
  return {
   isSynth:true,
-  osc,
-  gain,
+  osc1,
+  osc2,
+  subOsc,
+  gain:mixGain,
   baseFreq,
   stop(when){
    try{
     const t=when||ctx.currentTime;
-    gain.gain.cancelScheduledValues(t);
-    gain.gain.setValueAtTime(
-     Math.max(.0001,gain.gain.value),
-     t
-    );
-    gain.gain.exponentialRampToValueAtTime(.0001,t+.08);
-    osc.stop(t+.09);
+    mixGain.gain.cancelScheduledValues(t);
+    mixGain.gain.setValueAtTime(Math.max(.0001,mixGain.gain.value),t);
+    mixGain.gain.exponentialRampToValueAtTime(.0001,t+.09);
+    osc1.stop(t+.1);
+    osc2.stop(t+.1);
+    subOsc.stop(t+.1);
    }catch(e){}
   }
  };
@@ -642,9 +777,11 @@ function startModLoop(){
      bendCents+(computeVibratoEnv(voice,nowMs)*wave);
 
     try{
-     if(src.isSynth&&src.osc){
-      src.osc.frequency.value=
-       src.baseFreq*Math.pow(2,totalCents/1200);
+     if(src.isSynth&&src.osc1){
+      const ratio=Math.pow(2,totalCents/1200);
+      src.osc1.frequency.value=src.baseFreq*ratio;
+      src.osc2.frequency.value=src.baseFreq*1.003*ratio;
+      src.subOsc.frequency.value=src.baseFreq*0.5*ratio;
      }else if(src.detune){
       src.detune.value=totalCents;
      }
@@ -668,17 +805,19 @@ async function loadInstrument(key){
  const ok=await enableAudio();
  if(!ok)return null;
 
+ updateAmpRouting();
+
  if(soundfontCache[key]){
-  setLoadInfo(names[key]+" SoundFont ready.","ready");
+  setLoadInfo(names[key]+" ready"+((key==="distortion"||key==="overdrive")?" (Amp Drive Active).":"."),"ready");
   return soundfontCache[key];
  }
 
  if(typeof Soundfont==="undefined"){
   setLoadInfo(
-   "SoundFont CDN not loaded. Using built-in Synth fallback (bend & vibrato active).",
+   "SoundFont CDN offline. Using built-in Tube Amp Synth (bend, vibrato & distortion active).",
    "error"
   );
-  setStatus("SYNTH FALLBACK");
+  setStatus("AMP SYNTH MODE");
   return null;
  }
 
@@ -696,7 +835,7 @@ async function loadInstrument(key){
    patches[key],
    {
     soundfont:"FluidR3_GM",
-    destination:master,
+    destination:instrumentBus,
     format:"mp3"
    }
   );
@@ -704,7 +843,7 @@ async function loadInstrument(key){
   soundfontCache[key]=player;
 
   if(token===loadToken){
-   setLoadInfo(names[key]+" SoundFont loaded.","ready");
+   setLoadInfo(names[key]+" loaded"+((key==="distortion"||key==="overdrive")?" + Tube Amp Drive ON.":"."),"ready");
    setStatus("STATE: "+ctx.state.toUpperCase());
   }
 
@@ -713,12 +852,12 @@ async function loadInstrument(key){
  }catch(error){
   if(token===loadToken){
    setLoadInfo(
-    "SoundFont load failed ("+
+    "Using built-in Tube Amp Synth ("+
     (error&&error.message?error.message:error)+
-    "). Using Synth fallback.",
+    ").",
     "error"
    );
-   setStatus("SYNTH FALLBACK");
+   setStatus("AMP SYNTH MODE");
   }
   return null;
 
@@ -781,7 +920,7 @@ async function noteOn(note){
   const release=Math.max(.08,Number($("vRelease").value)/1000);
 
   node=player.play(finalNote,ctx.currentTime,{
-   gain:1.4,
+   gain:1.45,
    attack,
    release,
    sustain:1
@@ -850,7 +989,7 @@ $("testTone").onclick=async()=>{
 
  registerVoice(testId,node);
 
- setTimeout(()=>releaseVoice(testId,.35),1000);
+ setTimeout(()=>releaseVoice(testId,.35),1100);
 };
 
 document.querySelectorAll(".instrument").forEach(btn=>{
@@ -862,6 +1001,8 @@ document.querySelectorAll(".instrument").forEach(btn=>{
   document.querySelectorAll(".instrument").forEach(b=>{
    b.classList.toggle("active",b===btn);
   });
+
+  updateAmpRouting();
 
   if(ctx){
    await loadInstrument(instrument);
@@ -1130,8 +1271,11 @@ function bend(direction,pressed){
 });
 
 setValues({...vDefaults,...bDefaults});
+$("drive").value=75;
+$("driveVal").textContent="75%";
 $("volume").value=85;
 $("volumeVal").textContent="85%";
+$("ampToggle").classList.add("active");
 
 drawPresets("v");
 drawPresets("b");
