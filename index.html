@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#101827">
-<title>PRO LIVE KEYS · FIXED LANDSCAPE</title>
+<title>PRO LIVE KEYS</title>
 
 <script src="https://cdn.jsdelivr.net/npm/soundfont-player@0.12.0/dist/soundfont-player.min.js"></script>
 
@@ -25,43 +25,17 @@
 }
 html,body{
  margin:0;
- width:100%;
- height:100%;
+ min-height:100%;
  background:var(--bg);
  color:var(--text);
  font:14px system-ui,sans-serif;
- overscroll-behavior:none;
  overflow-x:hidden;
+ overflow-y:auto;
+ -webkit-overflow-scrolling:touch;
 }
-
-/* FIXED LANDSCAPE STAGE */
-.stage{
- width:100%;
- min-height:100%;
- padding:8px 10px;
+body{
+ padding:10px 10px 28px;
 }
-
-/* When device is in portrait, rotate stage into landscape automatically */
-@media(orientation:portrait){
- html,body{
-  overflow:hidden;
- }
- .stage{
-  position:fixed;
-  top:0;
-  left:100vw;
-  width:100vh;
-  height:100vw;
-  min-height:0;
-  transform:rotate(90deg);
-  transform-origin:top left;
-  overflow-y:auto;
-  overflow-x:hidden;
-  padding:8px 12px 24px;
-  -webkit-overflow-scrolling:touch;
- }
-}
-
 .app{
  max-width:1280px;
  margin:auto;
@@ -107,6 +81,9 @@ h2{
  grid-template-columns:repeat(4,1fr);
  gap:8px;
 }
+@media(max-width:640px){
+ .grid{grid-template-columns:repeat(2,1fr)}
+}
 button{
  border:1px solid var(--line);
  background:var(--panel2);
@@ -129,8 +106,8 @@ button.active{
  border-color:var(--accent);
 }
 .blue{background:#214b79}
-.row{display:flex;gap:8px;margin:6px 0;flex-wrap:nowrap}
-.row>*{flex:1;min-width:0}
+.row{display:flex;gap:8px;margin:6px 0;flex-wrap:wrap}
+.row>*{flex:1;min-width:82px}
 .instrument{text-align:left}
 .control{margin:9px 0}
 .control label{font-size:12px;display:block;margin-bottom:4px}
@@ -148,6 +125,9 @@ input[type=range]{
  display:grid;
  grid-template-columns:repeat(6,1fr);
  gap:6px;
+}
+@media(max-width:640px){
+ .presets{grid-template-columns:repeat(3,1fr)}
 }
 .preset{padding:8px 4px;min-height:38px}
 .preset small{
@@ -167,32 +147,35 @@ input[type=range]{
  grid-template-columns:1fr 1fr;
  gap:10px;
 }
+@media(max-width:780px) and (orientation:portrait){
+ .engines-grid{grid-template-columns:1fr}
+}
 
-/* LONG LANDSCAPE KEYBOARD */
+/* KEYBOARD */
 .piano-wrap{
  overflow-x:auto;
+ overflow-y:hidden;
  padding:6px 0 8px;
- overscroll-behavior-x:contain;
  -webkit-overflow-scrolling:touch;
 }
 .piano{
  display:flex;
  position:relative;
- width:1120px;
- min-width:1120px;
- height:160px;
- touch-action:none;
+ width:660px;
+ min-width:660px;
+ height:130px;
+ touch-action:pan-x;
  user-select:none;
  -webkit-user-select:none;
  -webkit-touch-callout:none;
 }
 .key{
- flex:1 0 80px;
- width:80px;
- height:155px;
+ flex:1 0 47.14px;
+ width:47.14px;
+ height:125px;
  background:#edf2fa;
  border:1px solid #9daabd;
- border-radius:0 0 7px 7px;
+ border-radius:0 0 6px 6px;
  color:transparent;
  font-size:0;
  touch-action:none;
@@ -205,14 +188,35 @@ input[type=range]{
 .key.black{
  position:absolute;
  z-index:2;
- width:48px;
- height:98px;
+ width:29px;
+ height:80px;
  background:#111c2d;
  border:1px solid #050a12;
- border-radius:0 0 6px 6px;
+ border-radius:0 0 5px 5px;
 }
 .key.down{background:#42d6a4}
 .key.black.down{background:#248b70}
+
+@media(orientation:landscape){
+ .row{flex-wrap:nowrap}
+ .row>*{min-width:0}
+ .piano{
+  width:1120px;
+  min-width:1120px;
+  height:165px;
+ }
+ .key{
+  flex:1 0 80px;
+  width:80px;
+  height:160px;
+  border-radius:0 0 7px 7px;
+ }
+ .key.black{
+  width:48px;
+  height:100px;
+  border-radius:0 0 6px 6px;
+ }
+}
 
 #loadInfo{
  margin-top:8px;
@@ -230,148 +234,146 @@ input[type=range]{
 </head>
 
 <body>
-<div class="stage" id="stage">
- <div class="app">
+<div class="app">
 
-  <header>
-   <div class="brand">
-    PRO LIVE KEYS
-    <small>FIXED LANDSCAPE MODULE · PROTOTYPE 2.6 · <em>created by paulm</em></small>
-   </div>
-   <div class="status" id="status">AUDIO STANDBY</div>
-  </header>
+ <header>
+  <div class="brand">
+   PRO LIVE KEYS
+   <small>SOUND MODULE · PROTOTYPE 2.7 · <em>created by paulm</em></small>
+  </div>
+  <div class="status" id="status">AUDIO STANDBY</div>
+ </header>
+
+ <section class="panel">
+  <h2>
+   <span>SOUND TESTER &amp; KEYBOARD</span>
+   <span class="hint" id="range">Octave 4 · Transpose 0</span>
+  </h2>
+
+  <div class="row">
+   <button class="primary" id="enable">ENABLE AUDIO</button>
+   <button id="stop">STOP ALL</button>
+   <button id="octDown">OCT −</button>
+   <button id="octUp">OCT +</button>
+   <button id="transDown">TRANS −</button>
+   <button id="transUp">TRANS +</button>
+  </div>
+
+  <div class="piano-wrap">
+   <div class="piano" id="piano"></div>
+  </div>
+
+  <div class="hint">
+   Rotate to Landscape for longer keys. Scroll down freely to access all sections.
+  </div>
+ </section>
+
+ <div class="engines-grid">
 
   <section class="panel">
    <h2>
-    <span>SOUND TESTER &amp; KEYBOARD</span>
-    <span class="hint" id="range">Octave 4 · Transpose 0</span>
+    <span>VIBRATO ENGINE</span>
+    <button type="button" class="mini-toggle active" id="vibToggle">VIB: ON</button>
    </h2>
 
-   <div class="row">
-    <button class="primary" id="enable">ENABLE AUDIO</button>
-    <button id="stop">STOP ALL</button>
-    <button id="octDown">OCT −</button>
-    <button id="octUp">OCT +</button>
-    <button id="transDown">TRANS −</button>
-    <button id="transUp">TRANS +</button>
+   <div class="control">
+    <label>Attack <output id="vAttackVal">250 ms</output></label>
+    <input id="vAttack" type="range" min="0" max="3000" value="250">
    </div>
-
-   <div class="piano-wrap">
-    <div class="piano" id="piano"></div>
-   </div>
-
-   <div class="hint">
-    Fixed Landscape layout active. Swipe left/right to scroll across the keyboard.
-   </div>
-  </section>
-
-  <div class="engines-grid">
-
-   <section class="panel">
-    <h2>
-     <span>VIBRATO ENGINE</span>
-     <button type="button" class="mini-toggle active" id="vibToggle">VIB: ON</button>
-    </h2>
-
-    <div class="control">
-     <label>Attack <output id="vAttackVal">250 ms</output></label>
-     <input id="vAttack" type="range" min="0" max="3000" value="250">
-    </div>
-
-    <div class="control">
-     <label>Release <output id="vReleaseVal">300 ms</output></label>
-     <input id="vRelease" type="range" min="0" max="3000" value="300">
-    </div>
-
-    <div class="control">
-     <label>Intensity <output id="vIntensityVal">35%</output></label>
-     <input id="vIntensity" type="range" min="0" max="100" value="35">
-    </div>
-
-    <div class="control">
-     <label>Speed <output id="vSpeedVal">5.0 Hz</output></label>
-     <input id="vSpeed" type="range" min="1" max="12" step=".1" value="5">
-    </div>
-
-    <div class="presets" id="vPresets"></div>
-
-    <div class="row">
-     <button id="saveV">SAVE V PRESET</button>
-     <button id="resetV">RESET</button>
-    </div>
-   </section>
-
-   <section class="panel">
-    <h2>PITCH BEND ENGINE</h2>
-
-    <div class="control">
-     <label>Attack <output id="bAttackVal">120 ms</output></label>
-     <input id="bAttack" type="range" min="0" max="1500" value="120">
-    </div>
-
-    <div class="control">
-     <label>Release <output id="bReleaseVal">220 ms</output></label>
-     <input id="bRelease" type="range" min="0" max="1500" value="220">
-    </div>
-
-    <div class="control">
-     <label>Length / Range <output id="bLengthVal">2 semitones</output></label>
-     <input id="bLength" type="range" min="1" max="12" value="2">
-    </div>
-
-    <div class="row">
-     <button class="blue" id="bendDown">HOLD BEND DOWN</button>
-     <button class="blue" id="bendUp">HOLD BEND UP</button>
-    </div>
-
-    <div class="presets" id="bPresets"></div>
-
-    <div class="row">
-     <button id="saveB">SAVE B PRESET</button>
-     <button id="resetB">RESET</button>
-    </div>
-   </section>
-
-  </div>
-
-  <section class="panel">
-   <h2>INSTRUMENT SELECT</h2>
-   <div class="sub">Select an instrument. Samples load online (with synth fallback).</div>
-
-   <div class="grid" id="instruments">
-    <button class="instrument active" data-i="piano">Grand Piano</button>
-    <button class="instrument" data-i="epiano">Electric Piano</button>
-    <button class="instrument" data-i="organ">Organ</button>
-    <button class="instrument" data-i="sax">Saxophone</button>
-    <button class="instrument" data-i="violin">Violin</button>
-    <button class="instrument" data-i="strings">Strings</button>
-    <button class="instrument" data-i="overdrive">Overdrive Guitar</button>
-    <button class="instrument" data-i="distortion">Distortion Guitar</button>
-   </div>
-
-   <div id="loadInfo">Press ENABLE AUDIO first to initialize Web Audio.</div>
-  </section>
-
-  <section class="panel">
-   <h2>SYSTEM</h2>
 
    <div class="control">
-    <label>Master Volume (Boosted) <output id="volumeVal">85%</output></label>
-    <input id="volume" type="range" min="0" max="100" value="85">
+    <label>Release <output id="vReleaseVal">300 ms</output></label>
+    <input id="vRelease" type="range" min="0" max="3000" value="300">
    </div>
 
-   <button id="testTone" class="primary" style="width:100%">
-    PLAY TEST TONE
-   </button>
+   <div class="control">
+    <label>Intensity <output id="vIntensityVal">35%</output></label>
+    <input id="vIntensity" type="range" min="0" max="100" value="35">
+   </div>
 
-   <p class="hint">Settings are saved locally on this device.</p>
+   <div class="control">
+    <label>Speed <output id="vSpeedVal">5.0 Hz</output></label>
+    <input id="vSpeed" type="range" min="1" max="12" step=".1" value="5">
+   </div>
+
+   <div class="presets" id="vPresets"></div>
+
+   <div class="row">
+    <button id="saveV">SAVE V PRESET</button>
+    <button id="resetV">RESET</button>
+   </div>
   </section>
 
-  <footer class="hint" style="text-align:center;padding:12px">
-   PRO LIVE KEYS · Fixed Landscape Prototype 2.6 · <em>created by paulm</em>
-  </footer>
+  <section class="panel">
+   <h2>PITCH BEND ENGINE</h2>
+
+   <div class="control">
+    <label>Attack <output id="bAttackVal">120 ms</output></label>
+    <input id="bAttack" type="range" min="0" max="1500" value="120">
+   </div>
+
+   <div class="control">
+    <label>Release <output id="bReleaseVal">220 ms</output></label>
+    <input id="bRelease" type="range" min="0" max="1500" value="220">
+   </div>
+
+   <div class="control">
+    <label>Length / Range <output id="bLengthVal">2 semitones</output></label>
+    <input id="bLength" type="range" min="1" max="12" value="2">
+   </div>
+
+   <div class="row">
+    <button class="blue" id="bendDown">HOLD BEND DOWN</button>
+    <button class="blue" id="bendUp">HOLD BEND UP</button>
+   </div>
+
+   <div class="presets" id="bPresets"></div>
+
+   <div class="row">
+    <button id="saveB">SAVE B PRESET</button>
+    <button id="resetB">RESET</button>
+   </div>
+  </section>
 
  </div>
+
+ <section class="panel">
+  <h2>INSTRUMENT SELECT</h2>
+  <div class="sub">Select an instrument. Samples load online (with synth fallback).</div>
+
+  <div class="grid" id="instruments">
+   <button class="instrument active" data-i="piano">Grand Piano</button>
+   <button class="instrument" data-i="epiano">Electric Piano</button>
+   <button class="instrument" data-i="organ">Organ</button>
+   <button class="instrument" data-i="sax">Saxophone</button>
+   <button class="instrument" data-i="violin">Violin</button>
+   <button class="instrument" data-i="strings">Strings</button>
+   <button class="instrument" data-i="overdrive">Overdrive Guitar</button>
+   <button class="instrument" data-i="distortion">Distortion Guitar</button>
+  </div>
+
+  <div id="loadInfo">Press ENABLE AUDIO first to initialize Web Audio.</div>
+ </section>
+
+ <section class="panel">
+  <h2>SYSTEM</h2>
+
+  <div class="control">
+   <label>Master Volume (Boosted) <output id="volumeVal">85%</output></label>
+   <input id="volume" type="range" min="0" max="100" value="85">
+  </div>
+
+  <button id="testTone" class="primary" style="width:100%">
+   PLAY TEST TONE
+  </button>
+
+  <p class="hint">Settings are saved locally on this device.</p>
+ </section>
+
+ <footer class="hint" style="text-align:center;padding:12px">
+  PRO LIVE KEYS · Prototype 2.7 · <em>created by paulm</em>
+ </footer>
+
 </div>
 
 <script>
@@ -463,15 +465,12 @@ function setLoadInfo(message,type=""){
  el.className=type;
 }
 
-/* VOLUME BOOST CALCULATION */
 function computeMasterGain(sliderVal){
  const norm=Math.max(0,Math.min(1,Number(sliderVal)/100));
  if(norm===0)return 0.0001;
- // Up to 2.4x gain at 100% slider, tamed by compressor
  return Math.pow(norm,1.25)*2.4;
 }
 
-/* AUDIO INITIALIZATION WITH BOOST + LIMITER */
 async function enableAudio(){
  const AC=window.AudioContext||window.webkitAudioContext;
 
@@ -507,7 +506,7 @@ async function enableAudio(){
  }
 
  $("enable").textContent="AUDIO ENABLED ("+ctx.state+")";
- setStatus("FIXED LANDSCAPE · "+ctx.state.toUpperCase());
+ setStatus("STATE: "+ctx.state.toUpperCase());
  return true;
 }
 
@@ -547,7 +546,6 @@ function setValues(obj){
  });
 }
 
-/* SYNTH FALLBACK VOICE (LOUDER OUTPUT) */
 function midiToFreq(midi){
  return 440*Math.pow(2,(midi-69)/12);
 }
@@ -666,7 +664,6 @@ $("vibToggle").onclick=()=>{
  $("vibToggle").classList.toggle("active",vibEnabled);
 };
 
-/* SOUNDFONT LOADER */
 async function loadInstrument(key){
  const ok=await enableAudio();
  if(!ok)return null;
@@ -708,7 +705,7 @@ async function loadInstrument(key){
 
   if(token===loadToken){
    setLoadInfo(names[key]+" SoundFont loaded.","ready");
-   setStatus("FIXED LANDSCAPE · "+ctx.state.toUpperCase());
+   setStatus("STATE: "+ctx.state.toUpperCase());
   }
 
   return player;
@@ -761,7 +758,6 @@ function releaseVoice(id,fadeSeconds=.08){
  },Math.max(20,fadeSeconds*1000));
 }
 
-/* KEYBOARD NOTES */
 async function noteOn(note){
  if(voices.has(note))return;
 
@@ -857,7 +853,6 @@ $("testTone").onclick=async()=>{
  setTimeout(()=>releaseVoice(testId,.35),1000);
 };
 
-/* INSTRUMENT SELECTION */
 document.querySelectorAll(".instrument").forEach(btn=>{
  btn.onclick=async()=>{
   stopAll();
@@ -876,7 +871,6 @@ document.querySelectorAll(".instrument").forEach(btn=>{
  };
 });
 
-/* KEYBOARD GENERATOR */
 function keyboard(){
  const piano=$("piano");
  piano.innerHTML="";
@@ -890,6 +884,8 @@ function keyboard(){
   1,3,null,6,8,10,null,
   13,15,null,18,20,22
  ];
+
+ const isLand=window.matchMedia("(orientation: landscape)").matches;
 
  whites.forEach((semi)=>{
   const key=document.createElement("div");
@@ -911,7 +907,8 @@ function keyboard(){
   key.dataset.note=60+(octave-4)*12+semi;
   key.setAttribute("aria-label","Piano key");
 
-  key.style.left=`calc(${(i+1)*100/14}% - 24px)`;
+  key.style.left=
+   `calc(${(i+1)*100/14}% - ${isLand?"24px":"14.5px"})`;
 
   piano.appendChild(key);
   wire(key);
@@ -920,6 +917,8 @@ function keyboard(){
  $("range").textContent=
   `Octave ${octave} · Transpose ${transpose}`;
 }
+
+window.addEventListener("orientationchange",()=>setTimeout(keyboard,120));
 
 function wire(key){
  let activePointer=null;
@@ -965,7 +964,6 @@ function wire(key){
 $("piano").addEventListener("contextmenu",e=>e.preventDefault());
 $("piano").addEventListener("selectstart",e=>e.preventDefault());
 
-/* OCTAVE AND TRANSPOSE */
 $("octDown").onclick=()=>{
  stopAll();
  octave=Math.max(1,octave-1);
@@ -988,7 +986,6 @@ $("transUp").onclick=()=>{
  $("range").textContent=`Octave ${octave} · Transpose ${transpose}`;
 };
 
-/* PRESETS */
 function drawPresets(type){
  const list=type==="v"?vPresets:bPresets;
 
@@ -1057,7 +1054,6 @@ $("saveB").onclick=()=>{
 $("resetV").onclick=()=>setValues(vDefaults);
 $("resetB").onclick=()=>setValues(bDefaults);
 
-/* PITCH BEND */
 function bend(direction,pressed){
  enableAudio();
 
@@ -1133,7 +1129,6 @@ function bend(direction,pressed){
  btn.addEventListener("lostpointercapture",end);
 });
 
-/* INITIALIZATION */
 setValues({...vDefaults,...bDefaults});
 $("volume").value=85;
 $("volumeVal").textContent="85%";
