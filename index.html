@@ -75,6 +75,7 @@ h2{
  justify-content:space-between;
  align-items:center;
  letter-spacing:.03em;
+ gap:8px;
 }
 .sub,.hint{font-size:11px;color:var(--muted)}
 .grid{
@@ -140,8 +141,9 @@ input[type=range]{
  font-size:9px;
  color:var(--muted);
 }
+.mini-group{display:flex;gap:6px;align-items:center}
 .mini-toggle{
- padding:5px 10px;
+ padding:5px 9px;
  min-height:30px;
  font-size:11px;
  border-radius:8px;
@@ -244,7 +246,7 @@ input[type=range]{
  <header>
   <div class="brand">
    PRO LIVE KEYS
-   <small>AMP &amp; DISTORTION MODULE · PROTOTYPE 2.8 · <em>created by paulm</em></small>
+   <small>AMP &amp; DISTORTION MODULE · PROTOTYPE 2.9 · <em>created by paulm</em></small>
   </div>
   <div class="status" id="status">AUDIO STANDBY</div>
  </header>
@@ -269,7 +271,7 @@ input[type=range]{
   </div>
 
   <div class="hint">
-   Rotate to Landscape for longer keys. Select Distortion Guitar below to engage the Amp &amp; Cab circuit.
+   Rotate to Landscape for longer keys. Use INSTANT mode in Vibrato if you want full vibrato right on quick taps.
   </div>
  </section>
 
@@ -278,12 +280,15 @@ input[type=range]{
   <section class="panel">
    <h2>
     <span>VIBRATO ENGINE</span>
-    <button type="button" class="mini-toggle active" id="vibToggle">VIB: ON</button>
+    <div class="mini-group">
+     <button type="button" class="mini-toggle active" id="vibModeToggle">ATK: INSTANT</button>
+     <button type="button" class="mini-toggle active" id="vibToggle">VIB: ON</button>
+    </div>
    </h2>
 
    <div class="control">
-    <label>Attack <output id="vAttackVal">250 ms</output></label>
-    <input id="vAttack" type="range" min="0" max="3000" value="250">
+    <label>Attack <output id="vAttackVal">20 ms</output></label>
+    <input id="vAttack" type="range" min="0" max="3000" value="20">
    </div>
 
    <div class="control">
@@ -384,7 +389,7 @@ input[type=range]{
  </section>
 
  <footer class="hint" style="text-align:center;padding:12px">
-  PRO LIVE KEYS · Amp Prototype 2.8 · <em>created by paulm</em>
+  PRO LIVE KEYS · Amp Prototype 2.9 · <em>created by paulm</em>
  </footer>
 
 </div>
@@ -405,7 +410,7 @@ let compressor=null;
 
 let voices=new Map();
 let instrument="piano";
-let ampMode="auto"; // "auto" | "on" | "off"
+let ampMode="auto";
 let octave=4;
 let transpose=0;
 let vIndex=0;
@@ -413,13 +418,14 @@ let bIndex=0;
 let bendTimer=null;
 let bendAmount=0;
 let vibEnabled=true;
+let vibInstant=true; // true = full vibrato immediately on note hit
 let modRafId=null;
 let soundfontCache={};
 let loadingInstrument=null;
 let loadToken=0;
 
 const vDefaults={
- vAttack:250,
+ vAttack:20,
  vRelease:300,
  vIntensity:35,
  vSpeed:5
@@ -493,7 +499,6 @@ function computeMasterGain(sliderVal){
  return Math.pow(norm,1.25)*2.4;
 }
 
-/* TUBE / HIGH-GAIN WAVESHAPER CURVE */
 function makeDistortionCurve(drivePct,isHighGain){
  const amount=Math.max(1,drivePct)*(isHighGain?4.5:1.8);
  const samples=44100;
@@ -502,7 +507,6 @@ function makeDistortionCurve(drivePct,isHighGain){
 
  for(let i=0;i<samples;i++){
   const x=(i*2)/samples-1;
-  // Asymmetric tube-like clipping for warm harmonics
   const asym=x>=0?x:x*0.85;
   curve[i]=((3+amount)*asym*22*deg)/(Math.PI+amount*Math.abs(asym));
  }
@@ -558,7 +562,6 @@ async function enableAudio(){
   dryGain=ctx.createGain();
   wetGain=ctx.createGain();
 
-  // Mid-hump pre-EQ (850Hz) before clipping so leads sing
   preBoost=ctx.createBiquadFilter();
   preBoost.type="peaking";
   preBoost.frequency.value=850;
@@ -568,7 +571,6 @@ async function enableAudio(){
   shaper=ctx.createWaveShaper();
   shaper.oversample="4x";
 
-  // Guitar Speaker Cab Simulator (rolls off harsh fizz above 3.5kHz)
   cabFilter=ctx.createBiquadFilter();
   cabFilter.type="lowpass";
   cabFilter.frequency.value=3500;
@@ -587,11 +589,9 @@ async function enableAudio(){
   compressor.attack.value=0.004;
   compressor.release.value=0.15;
 
-  // Dry Path
   instrumentBus.connect(dryGain);
   dryGain.connect(master);
 
-  // Wet Amp Distortion Path
   instrumentBus.connect(preBoost);
   preBoost.connect(shaper);
   shaper.connect(cabFilter);
@@ -663,7 +663,6 @@ function midiToFreq(midi){
  return 440*Math.pow(2,(midi-69)/12);
 }
 
-/* RICH HARMONIC GUITAR/SYNTH FALLBACK VOICE */
 function createSynthVoice(midiNote){
  const baseFreq=midiToFreq(midiNote);
  const now=ctx.currentTime;
@@ -680,8 +679,8 @@ function createSynthVoice(midiNote){
  subOsc.type="triangle";
 
  osc1.frequency.setValueAtTime(baseFreq,now);
- osc2.frequency.setValueAtTime(baseFreq*1.003,now); // slight chorus/thickener
- subOsc.frequency.setValueAtTime(baseFreq*0.5,now); // power-chord sub body
+ osc2.frequency.setValueAtTime(baseFreq*1.003,now);
+ subOsc.frequency.setValueAtTime(baseFreq*0.5,now);
 
  const osc2Gain=ctx.createGain();
  osc2Gain.gain.value=isGuitar?0.45:0.15;
@@ -742,13 +741,17 @@ function computeVibratoEnv(voice,nowMs){
  const intensityPct=Number($("vIntensity").value);
  if(intensityPct<=0)return 0;
 
- const attackMs=Math.max(1,Number($("vAttack").value));
+ const attackMs=Number($("vAttack").value);
  const releaseMs=Math.max(1,Number($("vRelease").value));
 
  let env=0;
 
  if(voice.releasedAt===null){
-  env=Math.min(1,(nowMs-voice.startedAt)/attackMs);
+  if(vibInstant || attackMs<=0){
+   env=1;
+  }else{
+   env=Math.min(1,(nowMs-voice.startedAt)/attackMs);
+  }
   voice.lastVibEnv=env;
  }else{
   const startEnv=voice.lastVibEnv??1;
@@ -794,6 +797,12 @@ function startModLoop(){
 
  modRafId=requestAnimationFrame(tick);
 }
+
+$("vibModeToggle").onclick=()=>{
+ vibInstant=!vibInstant;
+ $("vibModeToggle").textContent=vibInstant?"ATK: INSTANT":"ATK: ENV";
+ $("vibModeToggle").classList.toggle("active",vibInstant);
+};
 
 $("vibToggle").onclick=()=>{
  vibEnabled=!vibEnabled;
@@ -873,7 +882,7 @@ function registerVoice(id,node){
   node,
   startedAt:performance.now(),
   releasedAt:null,
-  lastVibEnv:0
+  lastVibEnv:vibInstant?1:0
  });
 }
 
