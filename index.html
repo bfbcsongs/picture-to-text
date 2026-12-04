@@ -1,1323 +1,426 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#0d1524">
-<title>PRO LIVE KEYS · PSR MIDI CTRL</title>
-
-<script src="https://cdn.jsdelivr.net/npm/soundfont-player@0.12.0/dist/soundfont-player.min.js"></script>
+<meta name="theme-color" content="#101827">
+<title>PRO MIDI CONTROL</title>
 
 <style>
-:root{
- --bg:#090f1a;
- --deck:#10192b;
- --btn:#18253d;
- --btn2:#213252;
- --line:#2d4063;
- --text:#eef5ff;
- --muted:#95a8c4;
- --accent:#42d6a4;
- --blue:#5ea5ff;
- --hot:#ff6f4e;
- --amber:#ffb84d;
-}
-*{
- box-sizing:border-box;
- -webkit-tap-highlight-color:transparent;
-}
-html,body{
- margin:0;
- width:100%;
- height:100%;
- background:var(--bg);
- color:var(--text);
- font:12px system-ui,sans-serif;
- overflow:hidden;
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.arranger{
- display:flex;
- flex-direction:column;
- width:100%;
- height:100dvh;
- padding:6px 8px 8px;
- gap:6px;
+body {
+  margin: 0;
+  padding: 20px;
+  min-height: 100vh;
+  background: #0b1220;
+  color: #f1f5f9;
+  font-family: Arial, sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }
 
-.top-console{
- flex:0 0 auto;
- background:var(--deck);
- border:1px solid var(--line);
- border-radius:12px;
- padding:6px 8px;
- display:flex;
- flex-direction:column;
- gap:6px;
+.app {
+  width: 100%;
+  max-width: 430px;
 }
 
-.top-bar{
- display:flex;
- align-items:center;
- justify-content:space-between;
- gap:8px;
- flex-wrap:wrap;
-}
-.brand{
- font-weight:900;
- font-size:13px;
- letter-spacing:.03em;
- display:flex;
- align-items:center;
- gap:8px;
-}
-.brand small{
- color:var(--muted);
- font-size:9px;
- font-weight:600;
-}
-.lcd{
- background:#070c15;
- border:1px solid #243554;
- border-radius:7px;
- padding:4px 8px;
- font-size:10px;
- font-weight:700;
- color:var(--accent);
- white-space:nowrap;
- max-width:100%;
- overflow:hidden;
- text-overflow:ellipsis;
+.header {
+  text-align: center;
+  margin-bottom: 25px;
 }
 
-.btn-strip{
- display:grid;
- grid-template-columns:repeat(10,minmax(0,1fr));
- gap:5px;
-}
-@media(max-width:760px){
- .btn-strip{grid-template-columns:repeat(5,minmax(0,1fr))}
+.header h1 {
+  font-size: 25px;
+  letter-spacing: 2px;
+  margin: 0 0 7px;
 }
 
-button{
- border:1px solid var(--line);
- background:var(--btn);
- color:var(--text);
- border-radius:8px;
- padding:5px 4px;
- font-size:10px;
- font-weight:800;
- min-height:34px;
- cursor:pointer;
- touch-action:manipulation;
- display:flex;
- flex-direction:column;
- align-items:center;
- justify-content:center;
- line-height:1.15;
- gap:1px;
-}
-button span.sub{
- font-size:8px;
- font-weight:600;
- color:var(--muted);
-}
-button:active,button.held{
- background:var(--btn2);
- border-color:var(--accent);
- color:var(--accent);
-}
-button.active{
- border-color:var(--accent);
- color:var(--accent);
- background:#132b29;
-}
-button.blue{
- background:#19395e;
- border-color:#35659c;
-}
-button.blue:active,button.blue.held{
- background:#255891;
- border-color:var(--blue);
- color:#fff;
-}
-button.hot.active{
- border-color:var(--hot);
- color:var(--hot);
- background:#2c1817;
-}
-button.amber{
- border-color:#6b4e1e;
-}
-button.primary{
- background:var(--accent);
- color:#052219;
- border-color:var(--accent);
-}
-button.primary span.sub{
- color:#073527;
+.header p {
+  color: #94a3b8;
+  font-size: 12px;
+  letter-spacing: 2px;
+  margin: 0;
 }
 
-.direct-row{
- display:grid;
- grid-template-columns:1.2fr 1.2fr 1fr 1fr 1fr 1fr 1fr 1fr;
- gap:5px;
-}
-@media(max-width:760px){
- .direct-row{grid-template-columns:repeat(4,minmax(0,1fr))}
-}
-
-.keybed-shell{
- flex:1 1 auto;
- min-height:0;
- background:var(--deck);
- border:1px solid var(--line);
- border-radius:12px;
- padding:6px 6px 4px;
- display:flex;
- flex-direction:column;
-}
-.piano{
- position:relative;
- flex:1 1 auto;
- width:100%;
- height:100%;
- min-height:110px;
- display:flex;
- user-select:none;
- -webkit-user-select:none;
- -webkit-touch-callout:none;
- touch-action:none;
-}
-.key{
- position:relative;
- flex:1 1 0;
- height:100%;
- background:linear-gradient(to bottom,#f6f9fe 0%,#e5ecf7 100%);
- border:1px solid #8fa0ba;
- border-radius:0 0 6px 6px;
- touch-action:none;
- user-select:none;
- -webkit-user-select:none;
- -webkit-touch-callout:none;
- -webkit-user-drag:none;
- z-index:1;
-}
-.key.black{
- position:absolute;
- top:0;
- height:62%;
- background:linear-gradient(to bottom,#25334a 0%,#0c1320 100%);
- border:1px solid #05080f;
- border-radius:0 0 5px 5px;
- z-index:2;
-}
-.key.down{
- background:linear-gradient(to bottom,#63e8ba 0%,#2cc08e 100%);
-}
-.key.black.down{
- background:linear-gradient(to bottom,#2ea886 0%,#186852 100%);
+.connection {
+  background: #111c2e;
+  border: 1px solid #26364e;
+  border-radius: 14px;
+  padding: 13px;
+  text-align: center;
+  margin-bottom: 18px;
 }
 
-.modal-backdrop{
- position:fixed;
- inset:0;
- background:rgba(4,8,15,.76);
- backdrop-filter:blur(3px);
- display:none;
- align-items:center;
- justify-content:center;
- padding:12px;
- z-index:50;
+.status {
+  font-size: 13px;
+  color: #fbbf24;
 }
-.modal-backdrop.open{
- display:flex;
-}
-.modal{
- width:min(760px,100%);
- max-height:90dvh;
- overflow-y:auto;
- background:var(--deck);
- border:1px solid var(--line);
- border-radius:14px;
- padding:12px 14px;
- box-shadow:0 18px 45px rgba(0,0,0,.65);
-}
-.modal-head{
- display:flex;
- align-items:center;
- justify-content:space-between;
- gap:10px;
- padding-bottom:8px;
- margin-bottom:10px;
- border-bottom:1px solid var(--line);
-}
-.modal-head h3{
- margin:0;
- font-size:13px;
- font-weight:900;
- letter-spacing:.03em;
-}
-.close-btn{
- min-height:30px;
- padding:4px 10px;
- font-size:11px;
-}
-.modal-body{display:none}
-.modal-body.active{display:block}
 
-.control{margin:9px 0}
-.control label{
- font-size:11px;
- display:block;
- margin-bottom:4px;
- font-weight:700;
+.device {
+  font-size: 11px;
+  color: #94a3b8;
+  margin-top: 6px;
+  word-break: break-word;
 }
-.control output{
- float:right;
- color:var(--accent);
- font-weight:800;
+
+.section {
+  background: #111c2e;
+  border: 1px solid #26364e;
+  border-radius: 18px;
+  padding: 20px;
+  margin-bottom: 16px;
 }
-input[type=range],select{
- width:100%;
- accent-color:var(--accent);
- margin:0;
+
+.section-title {
+  font-size: 17px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  margin-bottom: 18px;
 }
-select{
- background:#0b1220;
- color:var(--text);
- border:1px solid var(--line);
- border-radius:8px;
- padding:7px 8px;
- font-size:11px;
- font-weight:700;
+
+.vibrato-button {
+  width: 100%;
+  height: 65px;
+  border: 0;
+  border-radius: 13px;
+  background: #26364e;
+  color: white;
+  font-size: 18px;
+  font-weight: bold;
+  letter-spacing: 2px;
 }
-.presets{
- display:grid;
- grid-template-columns:repeat(6,1fr);
- gap:6px;
- margin:8px 0;
+
+.vibrato-button.active {
+  background: #087f5b;
+  box-shadow: 0 0 20px #087f5b66;
 }
-.preset{min-height:34px}
-.grid-2{
- display:grid;
- grid-template-columns:repeat(4,1fr);
- gap:6px;
- margin:8px 0;
+
+.value-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 22px 0 12px;
+  font-size: 13px;
+  color: #cbd5e1;
 }
-@media(max-width:600px){
- .grid-2{grid-template-columns:repeat(2,1fr)}
+
+.value {
+  color: #38bdf8;
+  font-weight: bold;
+  font-size: 15px;
 }
-.inst-btn{
- min-height:38px;
- align-items:flex-start;
- padding:6px 8px;
+
+input[type=range] {
+  width: 100%;
+  height: 35px;
+  accent-color: #38bdf8;
+  cursor: pointer;
 }
-.row-actions{
- display:flex;
- gap:8px;
- margin-top:10px;
+
+.bend-display {
+  text-align: center;
+  font-size: 42px;
+  font-weight: bold;
+  margin: 10px 0;
+  color: #38bdf8;
 }
-.row-actions>*{flex:1}
-.info-box{
- margin-top:8px;
- padding:7px 9px;
- border-radius:8px;
- background:#0b1220;
- border:1px solid var(--line);
- font-size:10px;
- color:var(--muted);
+
+.bend-label {
+  text-align: center;
+  font-size: 12px;
+  color: #94a3b8;
+  margin-bottom: 15px;
 }
-.info-box.ready{color:var(--accent)}
-.info-box.error{color:#ff9b9b}
+
+.center-button {
+  width: 100%;
+  height: 48px;
+  border: 1px solid #38bdf8;
+  border-radius: 12px;
+  background: transparent;
+  color: #38bdf8;
+  font-size: 15px;
+  font-weight: bold;
+  margin-top: 12px;
+}
+
+.connect-button {
+  width: 100%;
+  height: 45px;
+  margin-top: 10px;
+  border: 1px solid #64748b;
+  border-radius: 10px;
+  background: #26364e;
+  color: white;
+  font-weight: bold;
+  display: none;
+}
+
+.footer {
+  text-align: center;
+  font-size: 10px;
+  color: #64748b;
+  margin-top: 20px;
+}
 </style>
 </head>
 
 <body>
-<div class="arranger">
+<div class="app">
 
- <div class="top-console">
-  <div class="top-bar">
-   <div class="brand">
-    <span>PRO LIVE KEYS · PSR MIDI</span>
-    <small>3-OCTAVE DECK · <em>created by paulm</em></small>
-   </div>
-   <div class="lcd" id="lcd">OCT 4 · TR 0 · PIANO · MIDI: OFF</div>
+  <div class="header">
+    <h1>PRO MIDI CONTROL</h1>
+    <p>VIBRATO • PITCH BEND</p>
   </div>
 
-  <div class="btn-strip">
-   <button class="primary" id="enable">AUDIO<span class="sub" id="audioSub">ENABLE</span></button>
-   <button id="stop">STOP<span class="sub">ALL NOTES</span></button>
-   <button class="instrument active" data-i="piano">PIANO<span class="sub">GRAND</span></button>
-   <button class="instrument" data-i="epiano">E.PIANO<span class="sub">FM/RHODES</span></button>
-   <button class="instrument" data-i="organ">ORGAN<span class="sub">DRAWBAR</span></button>
-   <button class="instrument" data-i="sax">SAX<span class="sub">ALTO</span></button>
-   <button class="instrument" data-i="violin">VIOLIN<span class="sub">SOLO</span></button>
-   <button class="instrument hot" data-i="distortion">DISTORT<span class="sub">AMP CAB</span></button>
-   <button class="amber" data-open="vibModal">VIB SETUP<span class="sub">MODAL</span></button>
-   <button class="amber" data-open="sysModal">MIDI / AMP<span class="sub">MODAL</span></button>
+  <div class="connection">
+    <div class="status" id="status">SEARCHING FOR MIDI DEVICE...</div>
+    <div class="device" id="device">Waiting for Yamaha / PSR MIDI output</div>
+    <button class="connect-button" id="connectButton" onclick="connectMidi()">
+      CONNECT MIDI
+    </button>
   </div>
 
-  <div class="direct-row">
-   <button class="blue" id="bendDown">BEND −<span class="sub">HOLD</span></button>
-   <button class="blue" id="bendUp">BEND +<span class="sub">HOLD</span></button>
-   <button class="active" id="vibToggle">VIBRATO<span class="sub" id="vibSub">ON · INST</span></button>
-   <button id="octDown">OCT −<span class="sub">DOWN</span></button>
-   <button id="octUp">OCT +<span class="sub">UP</span></button>
-   <button id="transDown">TRANS −<span class="sub">SEMI</span></button>
-   <button id="transUp">TRANS +<span class="sub">SEMI</span></button>
-   <button class="amber" data-open="bendModal">BEND SETUP<span class="sub">MODAL</span></button>
-  </div>
- </div>
+  <div class="section">
+    <div class="section-title">VIBRATO</div>
 
- <div class="keybed-shell">
-  <div class="piano" id="piano"></div>
- </div>
+    <button class="vibrato-button" id="vibratoButton" onclick="toggleVibrato()">
+      VIBRATO OFF
+    </button>
 
-</div>
+    <div class="value-row">
+      <span>Vibrato Intensity</span>
+      <span class="value" id="vibratoValue">70%</span>
+    </div>
 
-<div class="modal-backdrop" id="modalBackdrop">
- <div class="modal" role="dialog" aria-modal="true">
-  <div class="modal-head">
-   <h3 id="modalTitle">SETTINGS</h3>
-   <button class="close-btn" id="closeModal">CLOSE</button>
+    <input
+      type="range"
+      id="vibratoSlider"
+      min="0"
+      max="127"
+      value="89"
+      oninput="changeVibrato()"
+    >
   </div>
 
-  <div class="modal-body" id="vibModal">
-   <div class="row-actions" style="margin-top:0;margin-bottom:8px">
-    <button type="button" class="active" id="vibModeToggle">ATTACK: INSTANT</button>
-    <button type="button" class="active" id="vibModalToggle">VIBRATO: ON</button>
-   </div>
+  <div class="section">
+    <div class="section-title">PITCH BEND</div>
 
-   <div class="control">
-    <label>Attack (when ENV mode) <output id="vAttackVal">20 ms</output></label>
-    <input id="vAttack" type="range" min="0" max="3000" value="20">
-   </div>
+    <div class="bend-display" id="bendDisplay">0.00</div>
+    <div class="bend-label">SEMITONES</div>
 
-   <div class="control">
-    <label>Release <output id="vReleaseVal">300 ms</output></label>
-    <input id="vRelease" type="range" min="0" max="3000" value="300">
-   </div>
+    <input
+      type="range"
+      id="bendSlider"
+      min="-100"
+      max="100"
+      value="0"
+      oninput="changeBend()"
+    >
 
-   <div class="control">
-    <label>Intensity / Mod Depth <output id="vIntensityVal">35%</output></label>
-    <input id="vIntensity" type="range" min="0" max="100" value="35">
-   </div>
-
-   <div class="control">
-    <label>Speed <output id="vSpeedVal">5.0 Hz</output></label>
-    <input id="vSpeed" type="range" min="1" max="12" step=".1" value="5">
-   </div>
-
-   <div class="presets" id="vPresets"></div>
-   <div class="row-actions">
-    <button id="saveV">SAVE V PRESET</button>
-    <button id="resetV">RESET V</button>
-   </div>
+    <button class="center-button" onclick="centerBend()">
+      CENTER PITCH
+    </button>
   </div>
 
-  <div class="modal-body" id="bendModal">
-   <div class="control">
-    <label>Bend Attack <output id="bAttackVal">120 ms</output></label>
-    <input id="bAttack" type="range" min="0" max="1500" value="120">
-   </div>
-
-   <div class="control">
-    <label>Bend Release <output id="bReleaseVal">220 ms</output></label>
-    <input id="bRelease" type="range" min="0" max="1500" value="220">
-   </div>
-
-   <div class="control">
-    <label>Bend Range (Semitones) <output id="bLengthVal">2 semitones</output></label>
-    <input id="bLength" type="range" min="1" max="12" value="2">
-   </div>
-
-   <div class="presets" id="bPresets"></div>
-   <div class="row-actions">
-    <button id="saveB">SAVE B PRESET</button>
-    <button id="resetB">RESET B</button>
-   </div>
+  <div class="footer">
+    MIDI CHANNEL 1 • PSR-E473
   </div>
 
-  <div class="modal-body" id="sysModal">
-   <div class="control">
-    <label>PSR / USB MIDI Output Port</label>
-    <select id="midiOutSelect">
-     <option value="">No MIDI Output Connected</option>
-    </select>
-   </div>
-
-   <div class="row-actions" style="margin-top:6px;margin-bottom:8px">
-    <button type="button" class="blue" id="connectMidiBtn">CONNECT USB MIDI</button>
-    <button type="button" class="active" id="midiModeBtn">MIDI OUT: CTRL+KEYS</button>
-   </div>
-
-   <div class="control">
-    <label>MIDI Channel <output id="midiChVal">CH 1</output></label>
-    <input id="midiCh" type="range" min="1" max="16" value="1">
-   </div>
-
-   <div class="row-actions" style="margin-top:8px;margin-bottom:8px">
-    <button type="button" class="hot active" id="ampToggle">AMP DRIVE: AUTO</button>
-    <button type="button" class="primary" id="testTone">PLAY TEST TONE</button>
-   </div>
-
-   <div class="grid-2" id="allInstruments">
-    <button class="inst-btn active" data-i="piano">Grand Piano</button>
-    <button class="inst-btn" data-i="epiano">Electric Piano</button>
-    <button class="inst-btn" data-i="organ">Organ</button>
-    <button class="inst-btn" data-i="sax">Saxophone</button>
-    <button class="inst-btn" data-i="violin">Violin</button>
-    <button class="inst-btn" data-i="strings">Strings</button>
-    <button class="inst-btn" data-i="overdrive">Overdrive Guitar</button>
-    <button class="inst-btn" data-i="distortion">Distortion Guitar</button>
-   </div>
-
-   <div class="control">
-    <label>Distortion Gain / Drive <output id="driveVal">75%</output></label>
-    <input id="drive" type="range" min="0" max="100" value="75">
-   </div>
-
-   <div class="control">
-    <label>Master Volume (Boosted) <output id="volumeVal">85%</output></label>
-    <input id="volume" type="range" min="0" max="100" value="85">
-   </div>
-
-   <div class="info-box" id="loadInfo">Connect PSR-E473 via USB and press CONNECT USB MIDI to control built-in bend &amp; modulation.</div>
-  </div>
-
- </div>
 </div>
 
 <script>
-const $=id=>document.getElementById(id);
+let midiAccess = null;
+let midiOutput = null;
 
-let ctx=null;
-let instrumentBus=null;
-let dryGain=null;
-let wetGain=null;
-let preBoost=null;
-let shaper=null;
-let cabFilter=null;
-let postAmpGain=null;
-let master=null;
-let compressor=null;
+const MIDI_CHANNEL = 0;
+const PITCH_BEND_RANGE = 2;
 
-let midiAccess=null;
-let midiOutput=null;
-let midiMode="both"; // "off" | "ctrl" | "both"
-let midiChannel=1; // 1..16
-let lastSentBend14=8192;
-let lastSentModCC=-1;
+let vibratoOn = false;
+let vibratoIntensity = 89;
+let currentBend = 0;
 
-let voices=new Map();
-let instrument="piano";
-let ampMode="auto";
-let octave=4;
-let transpose=0;
-let vIndex=0;
-let bIndex=0;
-let bendTimer=null;
-let bendAmount=0; // in semitones (-range..+range)
-let currentVibModNormalized=0; // 0..1 for MIDI CC1
-let vibEnabled=true;
-let vibInstant=true;
-let modRafId=null;
-let soundfontCache={};
-let loadingInstrument=null;
-let loadToken=0;
+const statusEl = document.getElementById("status");
+const deviceEl = document.getElementById("device");
+const connectButton = document.getElementById("connectButton");
 
-const vDefaults={vAttack:20,vRelease:300,vIntensity:35,vSpeed:5};
-const bDefaults={bAttack:120,bRelease:220,bLength:2};
-
-const patches={
- piano:"acoustic_grand_piano",
- epiano:"electric_piano_1",
- organ:"drawbar_organ",
- sax:"alto_sax",
- violin:"violin",
- strings:"string_ensemble_1",
- overdrive:"overdriven_guitar",
- distortion:"distortion_guitar"
-};
-
-const names={
- piano:"Grand Piano",
- epiano:"Electric Piano",
- organ:"Organ",
- sax:"Saxophone",
- violin:"Violin",
- strings:"Strings",
- overdrive:"Overdrive Guitar",
- distortion:"Distortion Guitar"
-};
-
-function readStore(key,defaults){
- try{return JSON.parse(localStorage.getItem(key))||defaults;}
- catch(e){return defaults;}
+function setStatus(message, color) {
+  statusEl.textContent = message;
+  statusEl.style.color = color;
 }
 
-let vPresets=readStore("pro_v_presets",readStore("bfbc_v_presets",Array.from({length:6},()=>({...vDefaults}))));
-let bPresets=readStore("pro_b_presets",readStore("bfbc_b_presets",Array.from({length:6},()=>({...bDefaults}))));
+function findOutput() {
+  if (!midiAccess) return false;
 
-function store(key,value){
- try{localStorage.setItem(key,JSON.stringify(value));}catch(e){}
-}
+  const outputs = Array.from(midiAccess.outputs.values());
 
-function getMidiStatusText(){
- if(midiMode==="off")return "MIDI: OFF";
- if(midiOutput)return `MIDI: ${midiOutput.name.slice(0,14)} (${midiMode.toUpperCase()})`;
- return midiAccess?`MIDI: NO PORT (${midiMode.toUpperCase()})`:`MIDI: READY (${midiMode.toUpperCase()})`;
-}
-
-function updateLCD(){
- const st=ctx?ctx.state.toUpperCase():"STANDBY";
- $("lcd").textContent=`OCT ${octave} · TR ${transpose>=0?"+"+transpose:transpose} · ${names[instrument].toUpperCase()} · ${getMidiStatusText()} · ${st}`;
-}
-
-/* WEB MIDI ENGINE FOR PSR-E473 CONTROL */
-function sendMidiRaw(bytes){
- if(midiMode==="off"||!midiOutput)return;
- try{midiOutput.send(bytes);}catch(e){}
-}
-
-function sendMidiPitchBendSemitones(semitones){
- if(midiMode==="off"||!midiOutput)return;
- const range=Math.max(1,Number($("bLength").value)||2);
- const clamped=Math.max(-1,Math.min(1,semitones/range));
- const value14=Math.max(0,Math.min(16383,Math.round(8192+(clamped*8191))));
- if(Math.abs(value14-lastSentBend14)<16&&value14!==8192)return;
- lastSentBend14=value14;
- const chByte=0xE0+((midiChannel-1)&0x0F);
- const lsb=value14&0x7F;
- const msb=(value14>>7)&0x7F;
- sendMidiRaw([chByte,lsb,msb]);
-}
-
-function sendMidiModWheel(normalizedDepth){
- if(midiMode==="off"||!midiOutput)return;
- const ccVal=Math.max(0,Math.min(127,Math.round(normalizedDepth*127)));
- if(ccVal===lastSentModCC)return;
- lastSentModCC=ccVal;
- const chByte=0xB0+((midiChannel-1)&0x0F);
- sendMidiRaw([chByte,1,ccVal]); // CC 1 = Modulation Wheel / Vibrato depth
-}
-
-function sendMidiNote(note,isOn,velocity=100){
- if(midiMode!=="both"||!midiOutput)return;
- const midiNote=Math.max(0,Math.min(127,Math.round(note)));
- const chByte=(isOn?0x90:0x80)+((midiChannel-1)&0x0F);
- sendMidiRaw([chByte,midiNote,isOn?Math.max(1,Math.min(127,velocity)):0]);
-}
-
-function refreshMidiPorts(){
- const sel=$("midiOutSelect");
- if(!midiAccess){
-  sel.innerHTML='<option value="">No MIDI Output Connected</option>';
-  midiOutput=null;
-  updateLCD();
-  return;
- }
- const outputs=Array.from(midiAccess.outputs.values());
- sel.innerHTML="";
- if(!outputs.length){
-  sel.innerHTML='<option value="">No MIDI Output Ports Found</option>';
-  midiOutput=null;
-  updateLCD();
-  return;
- }
- outputs.forEach((port,idx)=>{
-  const opt=document.createElement("option");
-  opt.value=port.id;
-  opt.textContent=port.name||`MIDI Out ${idx+1}`;
-  sel.appendChild(opt);
- });
-
- // Prefer PSR / Yamaha port if present
- const psrPort=outputs.find(p=>/psr|yamaha|digital piano|keyboard/i.test(p.name||""));
- const chosen=psrPort||outputs[0];
- sel.value=chosen.id;
- midiOutput=chosen;
- setLoadInfo("Connected to MIDI Output: "+(chosen.name||"MIDI Port")+". Bend & Vibrato CC1 active.","ready");
- updateLCD();
-}
-
-async function connectUsbMidi(){
- if(!navigator.requestMIDIAccess){
-  setLoadInfo("Web MIDI not supported in this browser. Try Google Chrome on Android.","error");
-  return;
- }
- try{
-  midiAccess=await navigator.requestMIDIAccess({sysex:false});
-  midiAccess.onstatechange=refreshMidiPorts;
-  refreshMidiPorts();
-  updateLCD();
- }catch(err){
-  setLoadInfo("MIDI access blocked/failed: "+(err&&err.message?err.message:err),"error");
- }
-}
-
-$("connectMidiBtn").onclick=connectUsbMidi;
-$("midiOutSelect").onchange=()=>{
- if(!midiAccess)return;
- midiOutput=midiAccess.outputs.get($("midiOutSelect").value)||null;
- if(midiOutput)setLoadInfo("Selected MIDI Out: "+(midiOutput.name||"Port"),"ready");
- updateLCD();
-};
-
-$("midiModeBtn").onclick=()=>{
- if(midiMode==="both")midiMode="ctrl";
- else if(midiMode==="ctrl")midiMode="off";
- else midiMode="both";
- const labels={both:"MIDI OUT: CTRL+KEYS",ctrl:"MIDI OUT: CTRL ONLY",off:"MIDI OUT: OFF"};
- $("midiModeBtn").textContent=labels[midiMode];
- $("midiModeBtn").classList.toggle("active",midiMode!=="off");
- if(midiMode==="off"){
-  lastSentBend14=8192;
-  lastSentModCC=-1;
- }
- updateLCD();
-};
-
-$("midiCh").addEventListener("input",()=>{
- midiChannel=Number($("midiCh").value)||1;
- $("midiChVal").textContent="CH "+midiChannel;
- lastSentBend14=-1;
- lastSentModCC=-1;
-});
-
-function setLoadInfo(msg,type=""){
- const el=$("loadInfo");
- el.textContent=msg;
- el.className="info-box "+type;
-}
-
-function computeMasterGain(sliderVal){
- const norm=Math.max(0,Math.min(1,Number(sliderVal)/100));
- if(norm===0)return 0.0001;
- return Math.pow(norm,1.25)*2.4;
-}
-
-function makeDistortionCurve(drivePct,isHighGain){
- const amount=Math.max(1,drivePct)*(isHighGain?4.5:1.8);
- const samples=44100;
- const curve=new Float32Array(samples);
- const deg=Math.PI/180;
- for(let i=0;i<samples;i++){
-  const x=(i*2)/samples-1;
-  const asym=x>=0?x:x*0.85;
-  curve[i]=((3+amount)*asym*22*deg)/(Math.PI+amount*Math.abs(asym));
- }
- return curve;
-}
-
-function updateAmpRouting(){
- if(!ctx||!dryGain||!wetGain)return;
- const isGuitarDrive=(instrument==="distortion"||instrument==="overdrive");
- const active=(ampMode==="on")||(ampMode==="auto"&&isGuitarDrive);
- const isHighGain=(instrument==="distortion"||ampMode==="on");
- const drivePct=Number($("drive").value);
-
- shaper.curve=makeDistortionCurve(drivePct,isHighGain);
- cabFilter.frequency.setTargetAtTime(isHighGain?3500:4400,ctx.currentTime,0.02);
-
- if(active){
-  dryGain.gain.setTargetAtTime(0.05,ctx.currentTime,0.02);
-  wetGain.gain.setTargetAtTime(1.0,ctx.currentTime,0.02);
-  postAmpGain.gain.setTargetAtTime(isHighGain?0.85:0.95,ctx.currentTime,0.02);
- }else{
-  dryGain.gain.setTargetAtTime(1.0,ctx.currentTime,0.02);
-  wetGain.gain.setTargetAtTime(0.0,ctx.currentTime,0.02);
- }
-}
-
-$("ampToggle").onclick=()=>{
- if(ampMode==="auto")ampMode="on";
- else if(ampMode==="on")ampMode="off";
- else ampMode="auto";
- $("ampToggle").textContent="AMP DRIVE: "+ampMode.toUpperCase();
- $("ampToggle").classList.toggle("active",ampMode!=="off");
- updateAmpRouting();
-};
-
-async function enableAudio(){
- const AC=window.AudioContext||window.webkitAudioContext;
- if(!AC){
-  setLoadInfo("Web Audio API not supported in this browser.","error");
-  return false;
- }
- if(!ctx){
-  ctx=new AC();
-  instrumentBus=ctx.createGain();
-  instrumentBus.gain.value=1.0;
-
-  dryGain=ctx.createGain();
-  wetGain=ctx.createGain();
-
-  preBoost=ctx.createBiquadFilter();
-  preBoost.type="peaking";
-  preBoost.frequency.value=850;
-  preBoost.Q.value=1.1;
-  preBoost.gain.value=9;
-
-  shaper=ctx.createWaveShaper();
-  shaper.oversample="4x";
-
-  cabFilter=ctx.createBiquadFilter();
-  cabFilter.type="lowpass";
-  cabFilter.frequency.value=3500;
-  cabFilter.Q.value=1.2;
-
-  postAmpGain=ctx.createGain();
-  postAmpGain.gain.value=0.9;
-
-  master=ctx.createGain();
-  master.gain.value=computeMasterGain($("volume").value);
-
-  compressor=ctx.createDynamicsCompressor();
-  compressor.threshold.value=-14;
-  compressor.knee.value=18;
-  compressor.ratio.value=6;
-  compressor.attack.value=0.004;
-  compressor.release.value=0.15;
-
-  instrumentBus.connect(dryGain);
-  dryGain.connect(master);
-
-  instrumentBus.connect(preBoost);
-  preBoost.connect(shaper);
-  shaper.connect(cabFilter);
-  cabFilter.connect(postAmpGain);
-  postAmpGain.connect(wetGain);
-  wetGain.connect(master);
-
-  master.connect(compressor);
-  compressor.connect(ctx.destination);
-
-  updateAmpRouting();
-  startModLoop();
- }
- if(ctx.state==="suspended"){
-  try{await ctx.resume();}catch(e){}
- }
- $("audioSub").textContent=ctx.state.toUpperCase();
- updateLCD();
- return true;
-}
-
-const controls=[
- ["vAttack",v=>v+" ms"],
- ["vRelease",v=>v+" ms"],
- ["vIntensity",v=>v+"%"],
- ["vSpeed",v=>Number(v).toFixed(1)+" Hz"],
- ["bAttack",v=>v+" ms"],
- ["bRelease",v=>v+" ms"],
- ["bLength",v=>v+" semitones"],
- ["drive",v=>v+"%"],
- ["volume",v=>v+"%"]
-];
-
-controls.forEach(([id,format])=>{
- $(id).addEventListener("input",()=>{
-  const value=$(id).value;
-  $(id+"Val").textContent=format(value);
-  if(id==="volume"&&master&&ctx){
-   master.gain.setTargetAtTime(computeMasterGain(value),ctx.currentTime,.02);
-  }
-  if(id==="drive")updateAmpRouting();
- });
-});
-
-function setValues(obj){
- Object.entries(obj).forEach(([id,value])=>{
-  if(!$(id))return;
-  $(id).value=value;
-  const item=controls.find(c=>c[0]===id);
-  if(item)$(id+"Val").textContent=item[1](value);
- });
-}
-
-function midiToFreq(midi){
- return 440*Math.pow(2,(midi-69)/12);
-}
-
-function createSynthVoice(midiNote){
- const baseFreq=midiToFreq(midiNote);
- const now=ctx.currentTime;
- const attackSec=Math.max(.005,Number($("vAttack").value)/1000);
-
- const osc1=ctx.createOscillator();
- const osc2=ctx.createOscillator();
- const subOsc=ctx.createOscillator();
- const mixGain=ctx.createGain();
-
- const isGuitar=(instrument==="distortion"||instrument==="overdrive");
- osc1.type=isGuitar?"sawtooth":"triangle";
- osc2.type=isGuitar?"square":"sine";
- subOsc.type="triangle";
-
- osc1.frequency.setValueAtTime(baseFreq,now);
- osc2.frequency.setValueAtTime(baseFreq*1.003,now);
- subOsc.frequency.setValueAtTime(baseFreq*0.5,now);
-
- const osc2Gain=ctx.createGain();
- osc2Gain.gain.value=isGuitar?0.45:0.15;
-
- const subGain=ctx.createGain();
- subGain.gain.value=isGuitar?0.35:0.1;
-
- mixGain.gain.setValueAtTime(.0001,now);
- mixGain.gain.exponentialRampToValueAtTime(.75,now+attackSec);
-
- osc1.connect(mixGain);
- osc2.connect(osc2Gain);
- osc2Gain.connect(mixGain);
- subOsc.connect(subGain);
- subGain.connect(mixGain);
- mixGain.connect(instrumentBus);
-
- osc1.start(now);
- osc2.start(now);
- subOsc.start(now);
-
- return {
-  isSynth:true,osc1,osc2,subOsc,gain:mixGain,baseFreq,
-  stop(when){
-   try{
-    const t=when||ctx.currentTime;
-    mixGain.gain.cancelScheduledValues(t);
-    mixGain.gain.setValueAtTime(Math.max(.0001,mixGain.gain.value),t);
-    mixGain.gain.exponentialRampToValueAtTime(.0001,t+.09);
-    osc1.stop(t+.1);osc2.stop(t+.1);subOsc.stop(t+.1);
-   }catch(e){}
-  }
- };
-}
-
-function getTargetSource(node){
- if(!node)return null;
- if(node.isSynth)return node;
- if(node.detune)return node;
- if(node.source&&node.source.detune)return node.source;
- if(node.audioBufferSourceNode&&node.audioBufferSourceNode.detune)return node.audioBufferSourceNode;
- return null;
-}
-
-function computeVibratoEnv(voice,nowMs){
- if(!vibEnabled)return 0;
- const intensityPct=Number($("vIntensity").value);
- if(intensityPct<=0)return 0;
- const attackMs=Number($("vAttack").value);
- const releaseMs=Math.max(1,Number($("vRelease").value));
- let env=0;
- if(voice.releasedAt===null){
-  env=(vibInstant||attackMs<=0)?1:Math.min(1,(nowMs-voice.startedAt)/attackMs);
-  voice.lastVibEnv=env;
- }else{
-  const startEnv=voice.lastVibEnv??1;
-  const t=Math.min(1,(nowMs-voice.releasedAt)/releaseMs);
-  env=startEnv*(1-t);
- }
- return env*(intensityPct/100)*45;
-}
-
-function startModLoop(){
- if(modRafId!==null)return;
- const tick=(nowMs)=>{
-  const intensityPct=Number($("vIntensity").value)/100;
-  const speedHz=Number($("vSpeed").value);
-  const wave=Math.sin((2*Math.PI*speedHz*nowMs)/1000);
-  const bendCents=bendAmount*100;
-
-  // Send Pitch Bend continuously to MIDI out when active/changing
-  sendMidiPitchBendSemitones(bendAmount);
-
-  if(ctx&&voices.size>0){
-   let maxDepthNorm=0;
-   voices.forEach((voice)=>{
-    const src=getTargetSource(voice.node);
-    const vibCents=computeVibratoEnv(voice,nowMs);
-    const normDepth=Math.max(0,Math.min(1,(Math.abs(vibCents)/45)*(0.5+0.5*Math.abs(wave))));
-    if(normDepth>maxDepthNorm)maxDepthNorm=normDepth;
-
-    if(!src)return;
-    const totalCents=bendCents+(vibCents*wave);
-    try{
-     if(src.isSynth&&src.osc1){
-      const ratio=Math.pow(2,totalCents/1200);
-      src.osc1.frequency.value=src.baseFreq*ratio;
-      src.osc2.frequency.value=src.baseFreq*1.003*ratio;
-      src.subOsc.frequency.value=src.baseFreq*0.5*ratio;
-     }else if(src.detune){
-      src.detune.value=totalCents;
-     }
-    }catch(e){}
-   });
-   currentVibModNormalized=vibEnabled?maxDepthNorm:0;
-   sendMidiModWheel(currentVibModNormalized);
-  }else{
-   // Even if no local voice is held, if vibrato toggle is ON and bend is active, keep modulation wheel responsive
-   if(vibEnabled&&intensityPct>0&&Math.abs(bendAmount)>0.01){
-    currentVibModNormalized=Math.max(0,Math.min(1,intensityPct*(0.5+0.5*Math.abs(wave))));
-   }else{
-    currentVibModNormalized=0;
-   }
-   sendMidiModWheel(currentVibModNormalized);
+  if (outputs.length === 0) {
+    midiOutput = null;
+    setStatus("NO MIDI OUTPUT FOUND", "#f87171");
+    deviceEl.textContent = "Check USB connection and MIDI permission";
+    return false;
   }
 
-  modRafId=requestAnimationFrame(tick);
- };
- modRafId=requestAnimationFrame(tick);
-}
+  const yamaha = outputs.find(port =>
+    /yamaha|psr|digital keyboard/i.test(port.name || "")
+  );
 
-function syncVibUI(){
- $("vibToggle").classList.toggle("active",vibEnabled);
- $("vibModalToggle").classList.toggle("active",vibEnabled);
- $("vibModalToggle").textContent=vibEnabled?"VIBRATO: ON":"VIBRATO: OFF";
- $("vibSub").textContent=(vibEnabled?"ON":"OFF")+" · "+(vibInstant?"INST":"ENV");
- $("vibModeToggle").textContent=vibInstant?"ATTACK: INSTANT":"ATTACK: ENV";
- $("vibModeToggle").classList.toggle("active",vibInstant);
- if(!vibEnabled){
-  currentVibModNormalized=0;
-  sendMidiModWheel(0);
- }
-}
-
-$("vibToggle").onclick=()=>{vibEnabled=!vibEnabled;syncVibUI();};
-$("vibModalToggle").onclick=()=>{vibEnabled=!vibEnabled;syncVibUI();};
-$("vibModeToggle").onclick=()=>{vibInstant=!vibInstant;syncVibUI();};
-
-async function loadInstrument(key){
- const ok=await enableAudio();
- if(!ok)return null;
- updateAmpRouting();
-
- if(soundfontCache[key]){
-  setLoadInfo(names[key]+" ready.","ready");
-  return soundfontCache[key];
- }
- if(typeof Soundfont==="undefined"){
-  setLoadInfo("Using built-in Tube Amp Synth fallback.","error");
-  return null;
- }
- if(loadingInstrument===key)return null;
- loadingInstrument=key;
- const token=++loadToken;
- setLoadInfo("Loading "+names[key]+"...");
-
- try{
-  const player=await Soundfont.instrument(ctx,patches[key],{
-   soundfont:"FluidR3_GM",destination:instrumentBus,format:"mp3"
-  });
-  soundfontCache[key]=player;
-  if(token===loadToken)setLoadInfo(names[key]+" loaded.","ready");
-  return player;
- }catch(error){
-  if(token===loadToken)setLoadInfo("Using built-in Tube Amp Synth.","error");
-  return null;
- }finally{
-  if(loadingInstrument===key)loadingInstrument=null;
- }
-}
-
-function registerVoice(id,node){
- voices.set(id,{node,startedAt:performance.now(),releasedAt:null,lastVibEnv:vibInstant?1:0});
-}
-
-function releaseVoice(id,fadeSeconds=.08){
- const voice=voices.get(id);
- if(!voice)return;
- voice.releasedAt=performance.now();
- setTimeout(()=>{
-  if(voices.get(id)!==voice)return;
-  voices.delete(id);
-  try{if(voice.node&&typeof voice.node.stop==="function")voice.node.stop(ctx?ctx.currentTime+.01:0);}catch(e){}
- },Math.max(20,fadeSeconds*1000));
-}
-
-async function noteOn(note){
- if(voices.has(note))return;
- const key=instrument;
- const finalNote=note+transpose;
- sendMidiNote(finalNote,true,105);
-
- const player=await loadInstrument(key);
- if(instrument!==key)return;
- if(!document.querySelector('.key[data-note="'+note+'"].down'))return;
- if(voices.has(note))return;
-
- const attack=Math.max(.005,Number($("vAttack").value)/1000);
- const release=Math.max(.08,Number($("vRelease").value)/1000);
- const node=player
-  ?player.play(finalNote,ctx.currentTime,{gain:1.45,attack,release,sustain:1})
-  :createSynthVoice(finalNote);
-
- registerVoice(note,node);
-}
-
-function noteOff(note){
- const finalNote=note+transpose;
- sendMidiNote(finalNote,false,0);
- if(!voices.has(note))return;
- releaseVoice(note,Math.max(.08,Number($("vRelease").value)/1000));
-}
-
-function stopAll(){
- voices.forEach((voice,id)=>{
-  if(typeof id==="number")sendMidiNote(id+transpose,false,0);
-  try{if(voice.node&&typeof voice.node.stop==="function")voice.node.stop(ctx?ctx.currentTime+.01:0);}catch(e){}
- });
- voices.clear();
- bendAmount=0;
- currentVibModNormalized=0;
- sendMidiPitchBendSemitones(0);
- sendMidiModWheel(0);
- clearInterval(bendTimer);
- bendTimer=null;
- document.querySelectorAll(".key.down").forEach(k=>k.classList.remove("down"));
-}
-
-async function selectInstrument(key){
- stopAll();
- instrument=key;
- document.querySelectorAll("[data-i]").forEach(btn=>{
-  btn.classList.toggle("active",btn.dataset.i===key);
- });
- updateAmpRouting();
- updateLCD();
- if(ctx)await loadInstrument(key);
-}
-
-document.querySelectorAll("[data-i]").forEach(btn=>{
- btn.onclick=()=>selectInstrument(btn.dataset.i);
-});
-
-$("enable").onclick=async()=>{
- const ok=await enableAudio();
- if(ok)await loadInstrument(instrument);
-};
-$("stop").onclick=stopAll;
-
-$("testTone").onclick=async()=>{
- const ok=await enableAudio();
- if(!ok)return;
- const player=await loadInstrument(instrument);
- const testId="test_tone";
- const note=60+(octave-4)*12+transpose;
- sendMidiNote(note,true,110);
- const node=player
-  ?player.play(note,ctx.currentTime,{gain:1.6,attack:.01,release:.35,sustain:1})
-  :createSynthVoice(note);
- registerVoice(testId,node);
- setTimeout(()=>{
-  sendMidiNote(note,false,0);
-  releaseVoice(testId,.35);
- },1100);
-};
-
-function keyboard(){
- const piano=$("piano");
- piano.innerHTML="";
-
- const totalWhite=21;
- const isBlackSemi=s=>[1,3,6,8,10].includes(((s%12)+12)%12);
- const whiteIndexBefore=s=>{
-  let count=0;
-  for(let k=0;k<s;k++){
-   if(!isBlackSemi(k))count++;
+  if (yamaha) {
+    midiOutput = yamaha;
+  } else if (outputs.length === 1) {
+    midiOutput = outputs[0];
+  } else {
+    midiOutput = null;
+    setStatus("MULTIPLE MIDI OUTPUTS FOUND", "#fbbf24");
+    deviceEl.textContent = outputs.map(p => p.name).join(" | ");
+    return false;
   }
-  return count;
- };
 
- const baseMidi=60+(octave-4)*12;
+  setStatus("MIDI CONNECTED", "#4ade80");
+  deviceEl.textContent = midiOutput.name || "MIDI Output Connected";
 
- for(let s=0;s<36;s++){
-  if(isBlackSemi(s))continue;
-  const key=document.createElement("div");
-  key.className="key";
-  key.dataset.note=baseMidi+s;
-  key.setAttribute("aria-label","Piano key");
-  piano.appendChild(key);
-  wire(key);
- }
+  sendPitchBend(0);
+  sendModulation(vibratoOn ? vibratoIntensity : 0);
 
- requestAnimationFrame(()=>{
-  const w=piano.clientWidth;
-  if(!w)return;
-  const whiteW=w/totalWhite;
-  const blackW=Math.max(14,whiteW*0.62);
+  return true;
+}
 
-  for(let s=0;s<36;s++){
-   if(!isBlackSemi(s))continue;
-   const key=document.createElement("div");
-   key.className="key black";
-   key.dataset.note=baseMidi+s;
-   key.setAttribute("aria-label","Piano key");
-   const boundaryX=whiteIndexBefore(s)*whiteW;
-   key.style.width=blackW+"px";
-   key.style.left=(boundaryX-(blackW/2))+"px";
-   piano.appendChild(key);
-   wire(key);
+async function connectMidi() {
+  if (!navigator.requestMIDIAccess) {
+    setStatus("WEB MIDI NOT SUPPORTED", "#f87171");
+    deviceEl.textContent = "Try a browser that supports Web MIDI on your device";
+    return;
   }
- });
 
- updateLCD();
+  try {
+    setStatus("CONNECTING...", "#fbbf24");
+
+    midiAccess = await navigator.requestMIDIAccess({
+      sysex: false
+    });
+
+    midiAccess.onstatechange = () => {
+      findOutput();
+    };
+
+    findOutput();
+
+    connectButton.style.display = midiOutput ? "none" : "block";
+
+  } catch (error) {
+    setStatus("MIDI PERMISSION NOT GRANTED", "#f87171");
+    deviceEl.textContent = error.message || "Allow MIDI access and try again";
+    connectButton.style.display = "block";
+  }
 }
 
-window.addEventListener("resize",()=>setTimeout(keyboard,80));
+function sendMidi(data) {
+  if (!midiOutput) return;
 
-function wire(key){
- let activePointer=null;
- const start=e=>{
-  e.preventDefault();
-  if(activePointer!==null)return;
-  activePointer=e.pointerId;
-  key.classList.add("down");
-  try{key.setPointerCapture(e.pointerId);}catch(err){}
-  noteOn(Number(key.dataset.note));
- };
- const end=e=>{
-  if(activePointer===null)return;
-  if(e.pointerId!==undefined&&e.pointerId!==activePointer)return;
-  e.preventDefault();
-  activePointer=null;
-  key.classList.remove("down");
-  noteOff(Number(key.dataset.note));
- };
- key.addEventListener("pointerdown",start);
- key.addEventListener("pointerup",end);
- key.addEventListener("pointercancel",end);
- key.addEventListener("lostpointercapture",end);
- key.addEventListener("contextmenu",e=>e.preventDefault());
- key.addEventListener("selectstart",e=>e.preventDefault());
- key.addEventListener("dragstart",e=>e.preventDefault());
+  try {
+    midiOutput.send(data);
+  } catch (error) {
+    setStatus("MIDI SEND ERROR", "#f87171");
+  }
 }
 
-$("octDown").onclick=()=>{stopAll();octave=Math.max(1,octave-1);keyboard();};
-$("octUp").onclick=()=>{stopAll();octave=Math.min(7,octave+1);keyboard();};
-$("transDown").onclick=()=>{transpose=Math.max(-12,transpose-1);updateLCD();};
-$("transUp").onclick=()=>{transpose=Math.min(12,transpose+1);updateLCD();};
+// MIDI CC1 - MODULATION WHEEL
+function sendModulation(value) {
+  const v = Math.max(0, Math.min(127, Math.round(value)));
 
-function drawPresets(type){
- const list=type==="v"?vPresets:bPresets;
- const parent=$(type==="v"?"vPresets":"bPresets");
- const selected=type==="v"?vIndex:bIndex;
- parent.innerHTML="";
- list.forEach((preset,i)=>{
-  const btn=document.createElement("button");
-  btn.className="preset"+(i===selected?" active":"");
-  btn.textContent=(type==="v"?"V":"B")+(i+1);
-  btn.onclick=()=>{
-   if(type==="v"){vIndex=i;setValues(preset);}
-   else{bIndex=i;setValues(preset);}
-   drawPresets(type);
-  };
-  parent.appendChild(btn);
- });
+  sendMidi([
+    0xB0 | MIDI_CHANNEL,
+    1,
+    v
+  ]);
 }
 
-$("saveV").onclick=()=>{
- vPresets[vIndex]={
-  vAttack:+$("vAttack").value,
-  vRelease:+$("vRelease").value,
-  vIntensity:+$("vIntensity").value,
-  vSpeed:+$("vSpeed").value
- };
- store("pro_v_presets",vPresets);
- drawPresets("v");
-};
-$("saveB").onclick=()=>{
- bPresets[bIndex]={
-  bAttack:+$("bAttack").value,
-  bRelease:+$("bRelease").value,
-  bLength:+$("bLength").value
- };
- store("pro_b_presets",bPresets);
- drawPresets("b");
-};
-$("resetV").onclick=()=>setValues(vDefaults);
-$("resetB").onclick=()=>setValues(bDefaults);
+// MIDI PITCH BEND
+function sendPitchBend(semitones) {
+  const normalized = Math.max(
+    -1,
+    Math.min(1, semitones / PITCH_BEND_RANGE)
+  );
 
-function bend(direction,pressed){
- enableAudio();
- clearInterval(bendTimer);
- const range=Number($("bLength").value);
- const attack=Number($("bAttack").value);
- const release=Number($("bRelease").value);
+  let bend14 = Math.round(8192 + normalized * 8192);
+  bend14 = Math.max(0, Math.min(16383, bend14));
 
- if(pressed){
-  const start=performance.now();
-  const startBend=bendAmount;
-  const targetBend=direction*range;
-  bendTimer=setInterval(()=>{
-   const t=Math.min(1,(performance.now()-start)/Math.max(1,attack));
-   bendAmount=startBend+(targetBend-startBend)*t;
-  },16);
- }else{
-  const initial=bendAmount;
-  const start=performance.now();
-  bendTimer=setInterval(()=>{
-   const t=Math.min(1,(performance.now()-start)/Math.max(1,release));
-   bendAmount=initial*(1-t);
-   if(t>=1){
-    bendAmount=0;
-    sendMidiPitchBendSemitones(0);
-    clearInterval(bendTimer);
-    bendTimer=null;
-   }
-  },16);
- }
+  const lsb = bend14 & 0x7F;
+  const msb = (bend14 >> 7) & 0x7F;
+
+  sendMidi([
+    0xE0 | MIDI_CHANNEL,
+    lsb,
+    msb
+  ]);
 }
 
-[["bendUp",1],["bendDown",-1]].forEach(([id,dir])=>{
- const btn=$(id);
- let held=false;
- btn.addEventListener("pointerdown",e=>{
-  e.preventDefault();
-  if(held)return;
-  held=true;
-  btn.classList.add("held");
-  try{btn.setPointerCapture(e.pointerId);}catch(err){}
-  bend(dir,true);
- });
- const end=e=>{
-  if(!held)return;
-  held=false;
-  btn.classList.remove("held");
-  bend(dir,false);
- };
- btn.addEventListener("pointerup",end);
- btn.addEventListener("pointercancel",end);
- btn.addEventListener("lostpointercapture",end);
+function toggleVibrato() {
+  vibratoOn = !vibratoOn;
+
+  const button = document.getElementById("vibratoButton");
+
+  button.textContent = vibratoOn ? "VIBRATO ON" : "VIBRATO OFF";
+  button.classList.toggle("active", vibratoOn);
+
+  sendModulation(vibratoOn ? vibratoIntensity : 0);
+}
+
+function changeVibrato() {
+  vibratoIntensity = Number(
+    document.getElementById("vibratoSlider").value
+  );
+
+  const percent = Math.round(vibratoIntensity / 127 * 100);
+
+  document.getElementById("vibratoValue").textContent =
+    percent + "%";
+
+  if (vibratoOn) {
+    sendModulation(vibratoIntensity);
+  }
+}
+
+function changeBend() {
+  const slider = Number(
+    document.getElementById("bendSlider").value
+  );
+
+  currentBend = slider / 100 * PITCH_BEND_RANGE;
+
+  document.getElementById("bendDisplay").textContent =
+    currentBend.toFixed(2);
+
+  sendPitchBend(currentBend);
+}
+
+function centerBend() {
+  currentBend = 0;
+
+  document.getElementById("bendSlider").value = 0;
+  document.getElementById("bendDisplay").textContent = "0.00";
+
+  sendPitchBend(0);
+}
+
+// Try automatic MIDI detection when the page opens.
+window.addEventListener("load", () => {
+  connectMidi();
 });
 
-const modalTitles={
- vibModal:"VIBRATO ENGINE SETTINGS",
- bendModal:"PITCH BEND ENGINE SETTINGS",
- sysModal:"PSR MIDI OUT, AMP DRIVE & SYSTEM"
-};
-
-document.querySelectorAll("[data-open]").forEach(btn=>{
- btn.onclick=()=>{
-  const targetId=btn.dataset.open;
-  document.querySelectorAll(".modal-body").forEach(m=>{
-   m.classList.toggle("active",m.id===targetId);
-  });
-  $("modalTitle").textContent=modalTitles[targetId]||"SETTINGS";
-  $("modalBackdrop").classList.add("open");
- };
+// Return controllers to neutral when leaving the page.
+window.addEventListener("pagehide", () => {
+  if (midiOutput) {
+    sendModulation(0);
+    sendPitchBend(0);
+  }
 });
-
-$("closeModal").onclick=()=>$("modalBackdrop").classList.remove("open");
-$("modalBackdrop").addEventListener("click",e=>{
- if(e.target===$("modalBackdrop"))$("modalBackdrop").classList.remove("open");
-});
-
-setValues({...vDefaults,...bDefaults,drive:75,volume:85});
-syncVibUI();
-drawPresets("v");
-drawPresets("b");
-keyboard();
 </script>
 </body>
 </html>
