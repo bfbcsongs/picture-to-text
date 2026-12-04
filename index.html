@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#0d1524">
-<title>PRO LIVE KEYS · DIGITAL ARRANGER</title>
+<title>PRO LIVE KEYS · PSR MIDI CTRL</title>
 
 <script src="https://cdn.jsdelivr.net/npm/soundfont-player@0.12.0/dist/soundfont-player.min.js"></script>
 
@@ -36,7 +36,6 @@ html,body{
  overflow:hidden;
 }
 
-/* ARRANGER WORKSPACE (TOP PANEL + BOTTOM 3-OCTAVE KEYBOARD) */
 .arranger{
  display:flex;
  flex-direction:column;
@@ -46,7 +45,6 @@ html,body{
  gap:6px;
 }
 
-/* TOP ARRANGER CONSOLE */
 .top-console{
  flex:0 0 auto;
  background:var(--deck);
@@ -87,6 +85,9 @@ html,body{
  font-weight:700;
  color:var(--accent);
  white-space:nowrap;
+ max-width:100%;
+ overflow:hidden;
+ text-overflow:ellipsis;
 }
 
 .btn-strip{
@@ -157,7 +158,6 @@ button.primary span.sub{
  color:#073527;
 }
 
-/* DIRECT FUNCTION ROW (BEND / VIBRATO / OCTAVE / TRANSPOSE / MODALS) */
 .direct-row{
  display:grid;
  grid-template-columns:1.2fr 1.2fr 1fr 1fr 1fr 1fr 1fr 1fr;
@@ -167,7 +167,6 @@ button.primary span.sub{
  .direct-row{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 
-/* BOTTOM 3-OCTAVE KEYBOARD (36 KEYS: 21 WHITE + 15 BLACK) */
 .keybed-shell{
  flex:1 1 auto;
  min-height:0;
@@ -220,7 +219,6 @@ button.primary span.sub{
  background:linear-gradient(to bottom,#2ea886 0%,#186852 100%);
 }
 
-/* POP-OUT MODAL OVERLAY */
 .modal-backdrop{
  position:fixed;
  inset:0;
@@ -280,10 +278,19 @@ button.primary span.sub{
  color:var(--accent);
  font-weight:800;
 }
-input[type=range]{
+input[type=range],select{
  width:100%;
  accent-color:var(--accent);
  margin:0;
+}
+select{
+ background:#0b1220;
+ color:var(--text);
+ border:1px solid var(--line);
+ border-radius:8px;
+ padding:7px 8px;
+ font-size:11px;
+ font-weight:700;
 }
 .presets{
  display:grid;
@@ -329,17 +336,15 @@ input[type=range]{
 <body>
 <div class="arranger">
 
- <!-- TOP DIGITAL ARRANGER CONSOLE -->
  <div class="top-console">
   <div class="top-bar">
    <div class="brand">
-    <span>PRO LIVE KEYS · ARRANGER</span>
+    <span>PRO LIVE KEYS · PSR MIDI</span>
     <small>3-OCTAVE DECK · <em>created by paulm</em></small>
    </div>
-   <div class="lcd" id="lcd">OCT 4 · TR 0 · PIANO · STANDBY</div>
+   <div class="lcd" id="lcd">OCT 4 · TR 0 · PIANO · MIDI: OFF</div>
   </div>
 
-  <!-- TOP ARRANGER ROW: AUDIO, STOP, QUICK VOICES & POP-OUT SETTINGS -->
   <div class="btn-strip">
    <button class="primary" id="enable">AUDIO<span class="sub" id="audioSub">ENABLE</span></button>
    <button id="stop">STOP<span class="sub">ALL NOTES</span></button>
@@ -350,10 +355,9 @@ input[type=range]{
    <button class="instrument" data-i="violin">VIOLIN<span class="sub">SOLO</span></button>
    <button class="instrument hot" data-i="distortion">DISTORT<span class="sub">AMP CAB</span></button>
    <button class="amber" data-open="vibModal">VIB SETUP<span class="sub">MODAL</span></button>
-   <button class="amber" data-open="sysModal">VOICE / AMP<span class="sub">MODAL</span></button>
+   <button class="amber" data-open="sysModal">MIDI / AMP<span class="sub">MODAL</span></button>
   </div>
 
-  <!-- DIRECT LIVE FUNCTION ROW: BEND DOWN/UP, VIBRATO DIRECT, OCTAVE, TRANSPOSE, BEND MODAL -->
   <div class="direct-row">
    <button class="blue" id="bendDown">BEND −<span class="sub">HOLD</span></button>
    <button class="blue" id="bendUp">BEND +<span class="sub">HOLD</span></button>
@@ -366,14 +370,12 @@ input[type=range]{
   </div>
  </div>
 
- <!-- BOTTOM 3-OCTAVE KEYBOARD (36 KEYS) -->
  <div class="keybed-shell">
   <div class="piano" id="piano"></div>
  </div>
 
 </div>
 
-<!-- POP-OUT MODAL FOR DETAILED SETTINGS -->
 <div class="modal-backdrop" id="modalBackdrop">
  <div class="modal" role="dialog" aria-modal="true">
   <div class="modal-head">
@@ -381,7 +383,6 @@ input[type=range]{
    <button class="close-btn" id="closeModal">CLOSE</button>
   </div>
 
-  <!-- VIBRATO MODAL -->
   <div class="modal-body" id="vibModal">
    <div class="row-actions" style="margin-top:0;margin-bottom:8px">
     <button type="button" class="active" id="vibModeToggle">ATTACK: INSTANT</button>
@@ -399,7 +400,7 @@ input[type=range]{
    </div>
 
    <div class="control">
-    <label>Intensity <output id="vIntensityVal">35%</output></label>
+    <label>Intensity / Mod Depth <output id="vIntensityVal">35%</output></label>
     <input id="vIntensity" type="range" min="0" max="100" value="35">
    </div>
 
@@ -415,7 +416,6 @@ input[type=range]{
    </div>
   </div>
 
-  <!-- BEND MODAL -->
   <div class="modal-body" id="bendModal">
    <div class="control">
     <label>Bend Attack <output id="bAttackVal">120 ms</output></label>
@@ -428,7 +428,7 @@ input[type=range]{
    </div>
 
    <div class="control">
-    <label>Bend Range <output id="bLengthVal">2 semitones</output></label>
+    <label>Bend Range (Semitones) <output id="bLengthVal">2 semitones</output></label>
     <input id="bLength" type="range" min="1" max="12" value="2">
    </div>
 
@@ -439,9 +439,25 @@ input[type=range]{
    </div>
   </div>
 
-  <!-- VOICE, AMP DRIVE & SYSTEM MODAL -->
   <div class="modal-body" id="sysModal">
-   <div class="row-actions" style="margin-top:0;margin-bottom:8px">
+   <div class="control">
+    <label>PSR / USB MIDI Output Port</label>
+    <select id="midiOutSelect">
+     <option value="">No MIDI Output Connected</option>
+    </select>
+   </div>
+
+   <div class="row-actions" style="margin-top:6px;margin-bottom:8px">
+    <button type="button" class="blue" id="connectMidiBtn">CONNECT USB MIDI</button>
+    <button type="button" class="active" id="midiModeBtn">MIDI OUT: CTRL+KEYS</button>
+   </div>
+
+   <div class="control">
+    <label>MIDI Channel <output id="midiChVal">CH 1</output></label>
+    <input id="midiCh" type="range" min="1" max="16" value="1">
+   </div>
+
+   <div class="row-actions" style="margin-top:8px;margin-bottom:8px">
     <button type="button" class="hot active" id="ampToggle">AMP DRIVE: AUTO</button>
     <button type="button" class="primary" id="testTone">PLAY TEST TONE</button>
    </div>
@@ -467,7 +483,7 @@ input[type=range]{
     <input id="volume" type="range" min="0" max="100" value="85">
    </div>
 
-   <div class="info-box" id="loadInfo">Press AUDIO ENABLE to initialize Web Audio.</div>
+   <div class="info-box" id="loadInfo">Connect PSR-E473 via USB and press CONNECT USB MIDI to control built-in bend &amp; modulation.</div>
   </div>
 
  </div>
@@ -487,6 +503,13 @@ let postAmpGain=null;
 let master=null;
 let compressor=null;
 
+let midiAccess=null;
+let midiOutput=null;
+let midiMode="both"; // "off" | "ctrl" | "both"
+let midiChannel=1; // 1..16
+let lastSentBend14=8192;
+let lastSentModCC=-1;
+
 let voices=new Map();
 let instrument="piano";
 let ampMode="auto";
@@ -495,7 +518,8 @@ let transpose=0;
 let vIndex=0;
 let bIndex=0;
 let bendTimer=null;
-let bendAmount=0;
+let bendAmount=0; // in semitones (-range..+range)
+let currentVibModNormalized=0; // 0..1 for MIDI CC1
 let vibEnabled=true;
 let vibInstant=true;
 let modRafId=null;
@@ -540,10 +564,127 @@ function store(key,value){
  try{localStorage.setItem(key,JSON.stringify(value));}catch(e){}
 }
 
+function getMidiStatusText(){
+ if(midiMode==="off")return "MIDI: OFF";
+ if(midiOutput)return `MIDI: ${midiOutput.name.slice(0,14)} (${midiMode.toUpperCase()})`;
+ return midiAccess?`MIDI: NO PORT (${midiMode.toUpperCase()})`:`MIDI: READY (${midiMode.toUpperCase()})`;
+}
+
 function updateLCD(){
  const st=ctx?ctx.state.toUpperCase():"STANDBY";
- $("lcd").textContent=`OCT ${octave} · TR ${transpose>=0?"+"+transpose:transpose} · ${names[instrument].toUpperCase()} · ${st}`;
+ $("lcd").textContent=`OCT ${octave} · TR ${transpose>=0?"+"+transpose:transpose} · ${names[instrument].toUpperCase()} · ${getMidiStatusText()} · ${st}`;
 }
+
+/* WEB MIDI ENGINE FOR PSR-E473 CONTROL */
+function sendMidiRaw(bytes){
+ if(midiMode==="off"||!midiOutput)return;
+ try{midiOutput.send(bytes);}catch(e){}
+}
+
+function sendMidiPitchBendSemitones(semitones){
+ if(midiMode==="off"||!midiOutput)return;
+ const range=Math.max(1,Number($("bLength").value)||2);
+ const clamped=Math.max(-1,Math.min(1,semitones/range));
+ const value14=Math.max(0,Math.min(16383,Math.round(8192+(clamped*8191))));
+ if(Math.abs(value14-lastSentBend14)<16&&value14!==8192)return;
+ lastSentBend14=value14;
+ const chByte=0xE0+((midiChannel-1)&0x0F);
+ const lsb=value14&0x7F;
+ const msb=(value14>>7)&0x7F;
+ sendMidiRaw([chByte,lsb,msb]);
+}
+
+function sendMidiModWheel(normalizedDepth){
+ if(midiMode==="off"||!midiOutput)return;
+ const ccVal=Math.max(0,Math.min(127,Math.round(normalizedDepth*127)));
+ if(ccVal===lastSentModCC)return;
+ lastSentModCC=ccVal;
+ const chByte=0xB0+((midiChannel-1)&0x0F);
+ sendMidiRaw([chByte,1,ccVal]); // CC 1 = Modulation Wheel / Vibrato depth
+}
+
+function sendMidiNote(note,isOn,velocity=100){
+ if(midiMode!=="both"||!midiOutput)return;
+ const midiNote=Math.max(0,Math.min(127,Math.round(note)));
+ const chByte=(isOn?0x90:0x80)+((midiChannel-1)&0x0F);
+ sendMidiRaw([chByte,midiNote,isOn?Math.max(1,Math.min(127,velocity)):0]);
+}
+
+function refreshMidiPorts(){
+ const sel=$("midiOutSelect");
+ if(!midiAccess){
+  sel.innerHTML='<option value="">No MIDI Output Connected</option>';
+  midiOutput=null;
+  updateLCD();
+  return;
+ }
+ const outputs=Array.from(midiAccess.outputs.values());
+ sel.innerHTML="";
+ if(!outputs.length){
+  sel.innerHTML='<option value="">No MIDI Output Ports Found</option>';
+  midiOutput=null;
+  updateLCD();
+  return;
+ }
+ outputs.forEach((port,idx)=>{
+  const opt=document.createElement("option");
+  opt.value=port.id;
+  opt.textContent=port.name||`MIDI Out ${idx+1}`;
+  sel.appendChild(opt);
+ });
+
+ // Prefer PSR / Yamaha port if present
+ const psrPort=outputs.find(p=>/psr|yamaha|digital piano|keyboard/i.test(p.name||""));
+ const chosen=psrPort||outputs[0];
+ sel.value=chosen.id;
+ midiOutput=chosen;
+ setLoadInfo("Connected to MIDI Output: "+(chosen.name||"MIDI Port")+". Bend & Vibrato CC1 active.","ready");
+ updateLCD();
+}
+
+async function connectUsbMidi(){
+ if(!navigator.requestMIDIAccess){
+  setLoadInfo("Web MIDI not supported in this browser. Try Google Chrome on Android.","error");
+  return;
+ }
+ try{
+  midiAccess=await navigator.requestMIDIAccess({sysex:false});
+  midiAccess.onstatechange=refreshMidiPorts;
+  refreshMidiPorts();
+  updateLCD();
+ }catch(err){
+  setLoadInfo("MIDI access blocked/failed: "+(err&&err.message?err.message:err),"error");
+ }
+}
+
+$("connectMidiBtn").onclick=connectUsbMidi;
+$("midiOutSelect").onchange=()=>{
+ if(!midiAccess)return;
+ midiOutput=midiAccess.outputs.get($("midiOutSelect").value)||null;
+ if(midiOutput)setLoadInfo("Selected MIDI Out: "+(midiOutput.name||"Port"),"ready");
+ updateLCD();
+};
+
+$("midiModeBtn").onclick=()=>{
+ if(midiMode==="both")midiMode="ctrl";
+ else if(midiMode==="ctrl")midiMode="off";
+ else midiMode="both";
+ const labels={both:"MIDI OUT: CTRL+KEYS",ctrl:"MIDI OUT: CTRL ONLY",off:"MIDI OUT: OFF"};
+ $("midiModeBtn").textContent=labels[midiMode];
+ $("midiModeBtn").classList.toggle("active",midiMode!=="off");
+ if(midiMode==="off"){
+  lastSentBend14=8192;
+  lastSentModCC=-1;
+ }
+ updateLCD();
+};
+
+$("midiCh").addEventListener("input",()=>{
+ midiChannel=Number($("midiCh").value)||1;
+ $("midiChVal").textContent="CH "+midiChannel;
+ lastSentBend14=-1;
+ lastSentModCC=-1;
+});
 
 function setLoadInfo(msg,type=""){
  const el=$("loadInfo");
@@ -783,14 +924,24 @@ function computeVibratoEnv(voice,nowMs){
 function startModLoop(){
  if(modRafId!==null)return;
  const tick=(nowMs)=>{
+  const intensityPct=Number($("vIntensity").value)/100;
+  const speedHz=Number($("vSpeed").value);
+  const wave=Math.sin((2*Math.PI*speedHz*nowMs)/1000);
+  const bendCents=bendAmount*100;
+
+  // Send Pitch Bend continuously to MIDI out when active/changing
+  sendMidiPitchBendSemitones(bendAmount);
+
   if(ctx&&voices.size>0){
-   const speedHz=Number($("vSpeed").value);
-   const wave=Math.sin((2*Math.PI*speedHz*nowMs)/1000);
-   const bendCents=bendAmount*100;
+   let maxDepthNorm=0;
    voices.forEach((voice)=>{
     const src=getTargetSource(voice.node);
+    const vibCents=computeVibratoEnv(voice,nowMs);
+    const normDepth=Math.max(0,Math.min(1,(Math.abs(vibCents)/45)*(0.5+0.5*Math.abs(wave))));
+    if(normDepth>maxDepthNorm)maxDepthNorm=normDepth;
+
     if(!src)return;
-    const totalCents=bendCents+(computeVibratoEnv(voice,nowMs)*wave);
+    const totalCents=bendCents+(vibCents*wave);
     try{
      if(src.isSynth&&src.osc1){
       const ratio=Math.pow(2,totalCents/1200);
@@ -802,7 +953,18 @@ function startModLoop(){
      }
     }catch(e){}
    });
+   currentVibModNormalized=vibEnabled?maxDepthNorm:0;
+   sendMidiModWheel(currentVibModNormalized);
+  }else{
+   // Even if no local voice is held, if vibrato toggle is ON and bend is active, keep modulation wheel responsive
+   if(vibEnabled&&intensityPct>0&&Math.abs(bendAmount)>0.01){
+    currentVibModNormalized=Math.max(0,Math.min(1,intensityPct*(0.5+0.5*Math.abs(wave))));
+   }else{
+    currentVibModNormalized=0;
+   }
+   sendMidiModWheel(currentVibModNormalized);
   }
+
   modRafId=requestAnimationFrame(tick);
  };
  modRafId=requestAnimationFrame(tick);
@@ -815,6 +977,10 @@ function syncVibUI(){
  $("vibSub").textContent=(vibEnabled?"ON":"OFF")+" · "+(vibInstant?"INST":"ENV");
  $("vibModeToggle").textContent=vibInstant?"ATTACK: INSTANT":"ATTACK: ENV";
  $("vibModeToggle").classList.toggle("active",vibInstant);
+ if(!vibEnabled){
+  currentVibModNormalized=0;
+  sendMidiModWheel(0);
+ }
 }
 
 $("vibToggle").onclick=()=>{vibEnabled=!vibEnabled;syncVibUI();};
@@ -873,6 +1039,8 @@ async function noteOn(note){
  if(voices.has(note))return;
  const key=instrument;
  const finalNote=note+transpose;
+ sendMidiNote(finalNote,true,105);
+
  const player=await loadInstrument(key);
  if(instrument!==key)return;
  if(!document.querySelector('.key[data-note="'+note+'"].down'))return;
@@ -888,16 +1056,22 @@ async function noteOn(note){
 }
 
 function noteOff(note){
+ const finalNote=note+transpose;
+ sendMidiNote(finalNote,false,0);
  if(!voices.has(note))return;
  releaseVoice(note,Math.max(.08,Number($("vRelease").value)/1000));
 }
 
 function stopAll(){
- voices.forEach((voice)=>{
+ voices.forEach((voice,id)=>{
+  if(typeof id==="number")sendMidiNote(id+transpose,false,0);
   try{if(voice.node&&typeof voice.node.stop==="function")voice.node.stop(ctx?ctx.currentTime+.01:0);}catch(e){}
  });
  voices.clear();
  bendAmount=0;
+ currentVibModNormalized=0;
+ sendMidiPitchBendSemitones(0);
+ sendMidiModWheel(0);
  clearInterval(bendTimer);
  bendTimer=null;
  document.querySelectorAll(".key.down").forEach(k=>k.classList.remove("down"));
@@ -930,19 +1104,22 @@ $("testTone").onclick=async()=>{
  const player=await loadInstrument(instrument);
  const testId="test_tone";
  const note=60+(octave-4)*12+transpose;
+ sendMidiNote(note,true,110);
  const node=player
   ?player.play(note,ctx.currentTime,{gain:1.6,attack:.01,release:.35,sustain:1})
   :createSynthVoice(note);
  registerVoice(testId,node);
- setTimeout(()=>releaseVoice(testId,.35),1100);
+ setTimeout(()=>{
+  sendMidiNote(note,false,0);
+  releaseVoice(testId,.35);
+ },1100);
 };
 
-/* 3-OCTAVE KEYBOARD (36 SEMITONES: 0..35) */
 function keyboard(){
  const piano=$("piano");
  piano.innerHTML="";
 
- const totalWhite=21; // 7 white keys per octave * 3 octaves
+ const totalWhite=21;
  const isBlackSemi=s=>[1,3,6,8,10].includes(((s%12)+12)%12);
  const whiteIndexBefore=s=>{
   let count=0;
@@ -1084,6 +1261,7 @@ function bend(direction,pressed){
    bendAmount=initial*(1-t);
    if(t>=1){
     bendAmount=0;
+    sendMidiPitchBendSemitones(0);
     clearInterval(bendTimer);
     bendTimer=null;
    }
@@ -1104,7 +1282,6 @@ function bend(direction,pressed){
  });
  const end=e=>{
   if(!held)return;
-  if(e.pointerId!==undefined&&e.pointerId!==undefined&&false)return;
   held=false;
   btn.classList.remove("held");
   bend(dir,false);
@@ -1114,11 +1291,10 @@ function bend(direction,pressed){
  btn.addEventListener("lostpointercapture",end);
 });
 
-/* POP-OUT MODAL CONTROLS */
 const modalTitles={
  vibModal:"VIBRATO ENGINE SETTINGS",
  bendModal:"PITCH BEND ENGINE SETTINGS",
- sysModal:"VOICE, AMP DRIVE & SYSTEM SETTINGS"
+ sysModal:"PSR MIDI OUT, AMP DRIVE & SYSTEM"
 };
 
 document.querySelectorAll("[data-open]").forEach(btn=>{
