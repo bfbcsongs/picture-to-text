@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -32,7 +31,7 @@ body {
 
 .header {
   text-align: center;
-  margin-bottom: 25px;
+  margin-bottom: 22px;
 }
 
 .header h1 {
@@ -54,11 +53,12 @@ body {
   border-radius: 14px;
   padding: 13px;
   text-align: center;
-  margin-bottom: 18px;
+  margin-bottom: 16px;
 }
 
 .status {
   font-size: 13px;
+  font-weight: bold;
   color: #fbbf24;
 }
 
@@ -67,6 +67,28 @@ body {
   color: #94a3b8;
   margin-top: 6px;
   word-break: break-word;
+}
+
+.ch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #26364e;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+
+select {
+  background: #0b1220;
+  color: #38bdf8;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: bold;
 }
 
 .section {
@@ -94,6 +116,7 @@ body {
   font-size: 18px;
   font-weight: bold;
   letter-spacing: 2px;
+  cursor: pointer;
 }
 
 .vibrato-button.active {
@@ -148,11 +171,12 @@ input[type=range] {
   font-size: 15px;
   font-weight: bold;
   margin-top: 12px;
+  cursor: pointer;
 }
 
 .connect-button {
   width: 100%;
-  height: 45px;
+  height: 42px;
   margin-top: 10px;
   border: 1px solid #64748b;
   border-radius: 10px;
@@ -160,13 +184,14 @@ input[type=range] {
   color: white;
   font-weight: bold;
   display: none;
+  cursor: pointer;
 }
 
 .footer {
   text-align: center;
   font-size: 10px;
   color: #64748b;
-  margin-top: 20px;
+  margin-top: 16px;
 }
 </style>
 </head>
@@ -180,11 +205,33 @@ input[type=range] {
   </div>
 
   <div class="connection">
-    <div class="status" id="status">SEARCHING FOR MIDI DEVICE...</div>
-    <div class="device" id="device">Waiting for Yamaha / PSR MIDI output</div>
-    <button class="connect-button" id="connectButton" onclick="connectMidi()">
-      CONNECT MIDI
+    <div class="status" id="status">AUTO-CONNECTING MIDI...</div>
+    <div class="device" id="device">Plug in USB MIDI keyboard (PSR-E473)</div>
+    <button class="connect-button" id="connectButton" onclick="connectMidi(true)">
+      RETRY MIDI
     </button>
+
+    <div class="ch-row">
+      <span>MIDI Channel</span>
+      <select id="channelSelect" onchange="changeChannel()">
+        <option value="0" selected>CH 1</option>
+        <option value="1">CH 2</option>
+        <option value="2">CH 3</option>
+        <option value="3">CH 4</option>
+        <option value="4">CH 5</option>
+        <option value="5">CH 6</option>
+        <option value="6">CH 7</option>
+        <option value="7">CH 8</option>
+        <option value="8">CH 9</option>
+        <option value="9">CH 10</option>
+        <option value="10">CH 11</option>
+        <option value="11">CH 12</option>
+        <option value="12">CH 13</option>
+        <option value="13">CH 14</option>
+        <option value="14">CH 15</option>
+        <option value="15">CH 16</option>
+      </select>
+    </div>
   </div>
 
   <div class="section">
@@ -229,8 +276,8 @@ input[type=range] {
     </button>
   </div>
 
-  <div class="footer">
-    MIDI CHANNEL 1 • PSR-E473
+  <div class="footer" id="footerLabel">
+    PLUG &amp; PLAY MIDI • CH 1 • PSR-E473
   </div>
 
 </div>
@@ -239,7 +286,7 @@ input[type=range] {
 let midiAccess = null;
 let midiOutput = null;
 
-const MIDI_CHANNEL = 0;
+let midiChannel = 0; // 0 = CH 1
 const PITCH_BEND_RANGE = 2;
 
 let vibratoOn = false;
@@ -249,10 +296,22 @@ let currentBend = 0;
 const statusEl = document.getElementById("status");
 const deviceEl = document.getElementById("device");
 const connectButton = document.getElementById("connectButton");
+const channelSelect = document.getElementById("channelSelect");
+const footerLabel = document.getElementById("footerLabel");
 
 function setStatus(message, color) {
   statusEl.textContent = message;
   statusEl.style.color = color;
+}
+
+function updateFooter() {
+  footerLabel.textContent = `PLUG & PLAY MIDI • CH ${midiChannel + 1} • PSR-E473`;
+}
+
+function syncControllersToDevice() {
+  if (!midiOutput) return;
+  sendPitchBend(currentBend);
+  sendModulation(vibratoOn ? vibratoIntensity : 0);
 }
 
 function findOutput() {
@@ -263,7 +322,8 @@ function findOutput() {
   if (outputs.length === 0) {
     midiOutput = null;
     setStatus("NO MIDI OUTPUT FOUND", "#f87171");
-    deviceEl.textContent = "Check USB connection and MIDI permission";
+    deviceEl.textContent = "Plug in USB cable or check MIDI permission";
+    connectButton.style.display = "block";
     return false;
   }
 
@@ -276,30 +336,25 @@ function findOutput() {
   } else if (outputs.length === 1) {
     midiOutput = outputs[0];
   } else {
-    midiOutput = null;
-    setStatus("MULTIPLE MIDI OUTPUTS FOUND", "#fbbf24");
-    deviceEl.textContent = outputs.map(p => p.name).join(" | ");
-    return false;
+    midiOutput = outputs[0];
   }
 
+  connectButton.style.display = "none";
   setStatus("MIDI CONNECTED", "#4ade80");
   deviceEl.textContent = midiOutput.name || "MIDI Output Connected";
-
-  sendPitchBend(0);
-  sendModulation(vibratoOn ? vibratoIntensity : 0);
-
+  syncControllersToDevice();
   return true;
 }
 
-async function connectMidi() {
+async function connectMidi(isManualRetry = false) {
   if (!navigator.requestMIDIAccess) {
     setStatus("WEB MIDI NOT SUPPORTED", "#f87171");
-    deviceEl.textContent = "Try a browser that supports Web MIDI on your device";
+    deviceEl.textContent = "Open in Chrome or a browser with Web MIDI support";
     return;
   }
 
   try {
-    setStatus("CONNECTING...", "#fbbf24");
+    setStatus(isManualRetry ? "CONNECTING..." : "AUTO-CONNECTING MIDI...", "#fbbf24");
 
     midiAccess = await navigator.requestMIDIAccess({
       sysex: false
@@ -310,13 +365,25 @@ async function connectMidi() {
     };
 
     findOutput();
-
-    connectButton.style.display = midiOutput ? "none" : "block";
-
   } catch (error) {
-    setStatus("MIDI PERMISSION NOT GRANTED", "#f87171");
-    deviceEl.textContent = error.message || "Allow MIDI access and try again";
+    setStatus("MIDI PERMISSION NEEDED", "#f87171");
+    deviceEl.textContent = error.message || "Tap RETRY MIDI and allow access";
     connectButton.style.display = "block";
+  }
+}
+
+function changeChannel() {
+  midiChannel = Number(channelSelect.value) || 0;
+  updateFooter();
+  // Reset previous channel controllers and sync new channel
+  if (midiOutput) {
+    for (let ch = 0; ch < 16; ch++) {
+      try {
+        midiOutput.send([0xE0 | ch, 0x00, 0x40]);
+        midiOutput.send([0xB0 | ch, 1, 0]);
+      } catch (e) {}
+    }
+    syncControllersToDevice();
   }
 }
 
@@ -335,7 +402,7 @@ function sendModulation(value) {
   const v = Math.max(0, Math.min(127, Math.round(value)));
 
   sendMidi([
-    0xB0 | MIDI_CHANNEL,
+    0xB0 | midiChannel,
     1,
     v
   ]);
@@ -355,7 +422,7 @@ function sendPitchBend(semitones) {
   const msb = (bend14 >> 7) & 0x7F;
 
   sendMidi([
-    0xE0 | MIDI_CHANNEL,
+    0xE0 | midiChannel,
     lsb,
     msb
   ]);
@@ -409,12 +476,11 @@ function centerBend() {
   sendPitchBend(0);
 }
 
-// Try automatic MIDI detection when the page opens.
 window.addEventListener("load", () => {
-  connectMidi();
+  updateFooter();
+  connectMidi(false);
 });
 
-// Return controllers to neutral when leaving the page.
 window.addEventListener("pagehide", () => {
   if (midiOutput) {
     sendModulation(0);
