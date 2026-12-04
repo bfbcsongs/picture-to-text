@@ -3,22 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#101827">
-<title>PRO LIVE KEYS · SX700 LAYOUT</title>
+<meta name="theme-color" content="#0d1524">
+<title>PRO LIVE KEYS · DIGITAL ARRANGER</title>
 
 <script src="https://cdn.jsdelivr.net/npm/soundfont-player@0.12.0/dist/soundfont-player.min.js"></script>
 
 <style>
 :root{
- --bg:#0b1220;
- --panel:#131e30;
- --panel2:#1a2940;
- --line:#2b3c55;
- --text:#edf4ff;
- --muted:#9fb0c8;
+ --bg:#090f1a;
+ --deck:#10192b;
+ --btn:#18253d;
+ --btn2:#213252;
+ --line:#2d4063;
+ --text:#eef5ff;
+ --muted:#95a8c4;
  --accent:#42d6a4;
- --blue:#65a9ff;
- --hot:#ff6b4a;
+ --blue:#5ea5ff;
+ --hot:#ff6f4e;
+ --amber:#ffb84d;
 }
 *{
  box-sizing:border-box;
@@ -26,102 +28,257 @@
 }
 html,body{
  margin:0;
- min-height:100%;
+ width:100%;
+ height:100%;
  background:var(--bg);
  color:var(--text);
- font:13px system-ui,sans-serif;
- overflow-x:hidden;
- overflow-y:auto;
- -webkit-overflow-scrolling:touch;
+ font:12px system-ui,sans-serif;
+ overflow:hidden;
 }
-body{
- padding:6px 10px 28px;
-}
-.app{
- max-width:1360px;
- margin:auto;
-}
-header{
+
+/* ARRANGER WORKSPACE (TOP PANEL + BOTTOM 3-OCTAVE KEYBOARD) */
+.arranger{
  display:flex;
- justify-content:space-between;
+ flex-direction:column;
+ width:100%;
+ height:100dvh;
+ padding:6px 8px 8px;
+ gap:6px;
+}
+
+/* TOP ARRANGER CONSOLE */
+.top-console{
+ flex:0 0 auto;
+ background:var(--deck);
+ border:1px solid var(--line);
+ border-radius:12px;
+ padding:6px 8px;
+ display:flex;
+ flex-direction:column;
+ gap:6px;
+}
+
+.top-bar{
+ display:flex;
  align-items:center;
- margin:1px 0 6px;
+ justify-content:space-between;
+ gap:8px;
+ flex-wrap:wrap;
+}
+.brand{
+ font-weight:900;
+ font-size:13px;
+ letter-spacing:.03em;
+ display:flex;
+ align-items:center;
  gap:8px;
 }
-.brand{font-weight:900;font-size:15px;line-height:1.1}
 .brand small{
- display:block;
  color:var(--muted);
  font-size:9px;
  font-weight:600;
 }
-.status{
- color:var(--accent);
+.lcd{
+ background:#070c15;
+ border:1px solid #243554;
+ border-radius:7px;
+ padding:4px 8px;
  font-size:10px;
- text-align:right;
  font-weight:700;
+ color:var(--accent);
+ white-space:nowrap;
 }
-.panel{
- background:var(--panel);
- border:1px solid var(--line);
- border-radius:12px;
- padding:8px 10px;
- margin:6px 0;
-}
-h2{
- font-size:12px;
- margin:0 0 6px;
- display:flex;
- justify-content:space-between;
- align-items:center;
- letter-spacing:.03em;
- gap:8px;
-}
-.sub,.hint{font-size:10px;color:var(--muted)}
-.grid{
+
+.btn-strip{
  display:grid;
- grid-template-columns:repeat(4,1fr);
- gap:6px;
+ grid-template-columns:repeat(10,minmax(0,1fr));
+ gap:5px;
 }
-@media(max-width:640px){
- .grid{grid-template-columns:repeat(2,1fr)}
+@media(max-width:760px){
+ .btn-strip{grid-template-columns:repeat(5,minmax(0,1fr))}
 }
+
 button{
  border:1px solid var(--line);
- background:var(--panel2);
+ background:var(--btn);
  color:var(--text);
  border-radius:8px;
- padding:7px 8px;
- font-size:11px;
- font-weight:700;
+ padding:5px 4px;
+ font-size:10px;
+ font-weight:800;
  min-height:34px;
  cursor:pointer;
  touch-action:manipulation;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ line-height:1.15;
+ gap:1px;
 }
-button:disabled{opacity:.45}
+button span.sub{
+ font-size:8px;
+ font-weight:600;
+ color:var(--muted);
+}
+button:active,button.held{
+ background:var(--btn2);
+ border-color:var(--accent);
+ color:var(--accent);
+}
 button.active{
  border-color:var(--accent);
  color:var(--accent);
+ background:#132b29;
+}
+button.blue{
+ background:#19395e;
+ border-color:#35659c;
+}
+button.blue:active,button.blue.held{
+ background:#255891;
+ border-color:var(--blue);
+ color:#fff;
 }
 button.hot.active{
  border-color:var(--hot);
  color:var(--hot);
+ background:#2c1817;
 }
-.primary{
+button.amber{
+ border-color:#6b4e1e;
+}
+button.primary{
  background:var(--accent);
- color:#06251c;
+ color:#052219;
  border-color:var(--accent);
 }
-.blue{background:#214b79}
-.row{display:flex;gap:6px;margin:5px 0;flex-wrap:wrap}
-.row>*{flex:1;min-width:74px}
-.instrument{text-align:left}
-.control{margin:7px 0}
-.control label{font-size:11px;display:block;margin-bottom:3px}
+button.primary span.sub{
+ color:#073527;
+}
+
+/* DIRECT FUNCTION ROW (BEND / VIBRATO / OCTAVE / TRANSPOSE / MODALS) */
+.direct-row{
+ display:grid;
+ grid-template-columns:1.2fr 1.2fr 1fr 1fr 1fr 1fr 1fr 1fr;
+ gap:5px;
+}
+@media(max-width:760px){
+ .direct-row{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+
+/* BOTTOM 3-OCTAVE KEYBOARD (36 KEYS: 21 WHITE + 15 BLACK) */
+.keybed-shell{
+ flex:1 1 auto;
+ min-height:0;
+ background:var(--deck);
+ border:1px solid var(--line);
+ border-radius:12px;
+ padding:6px 6px 4px;
+ display:flex;
+ flex-direction:column;
+}
+.piano{
+ position:relative;
+ flex:1 1 auto;
+ width:100%;
+ height:100%;
+ min-height:110px;
+ display:flex;
+ user-select:none;
+ -webkit-user-select:none;
+ -webkit-touch-callout:none;
+ touch-action:none;
+}
+.key{
+ position:relative;
+ flex:1 1 0;
+ height:100%;
+ background:linear-gradient(to bottom,#f6f9fe 0%,#e5ecf7 100%);
+ border:1px solid #8fa0ba;
+ border-radius:0 0 6px 6px;
+ touch-action:none;
+ user-select:none;
+ -webkit-user-select:none;
+ -webkit-touch-callout:none;
+ -webkit-user-drag:none;
+ z-index:1;
+}
+.key.black{
+ position:absolute;
+ top:0;
+ height:62%;
+ background:linear-gradient(to bottom,#25334a 0%,#0c1320 100%);
+ border:1px solid #05080f;
+ border-radius:0 0 5px 5px;
+ z-index:2;
+}
+.key.down{
+ background:linear-gradient(to bottom,#63e8ba 0%,#2cc08e 100%);
+}
+.key.black.down{
+ background:linear-gradient(to bottom,#2ea886 0%,#186852 100%);
+}
+
+/* POP-OUT MODAL OVERLAY */
+.modal-backdrop{
+ position:fixed;
+ inset:0;
+ background:rgba(4,8,15,.76);
+ backdrop-filter:blur(3px);
+ display:none;
+ align-items:center;
+ justify-content:center;
+ padding:12px;
+ z-index:50;
+}
+.modal-backdrop.open{
+ display:flex;
+}
+.modal{
+ width:min(760px,100%);
+ max-height:90dvh;
+ overflow-y:auto;
+ background:var(--deck);
+ border:1px solid var(--line);
+ border-radius:14px;
+ padding:12px 14px;
+ box-shadow:0 18px 45px rgba(0,0,0,.65);
+}
+.modal-head{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:10px;
+ padding-bottom:8px;
+ margin-bottom:10px;
+ border-bottom:1px solid var(--line);
+}
+.modal-head h3{
+ margin:0;
+ font-size:13px;
+ font-weight:900;
+ letter-spacing:.03em;
+}
+.close-btn{
+ min-height:30px;
+ padding:4px 10px;
+ font-size:11px;
+}
+.modal-body{display:none}
+.modal-body.active{display:block}
+
+.control{margin:9px 0}
+.control label{
+ font-size:11px;
+ display:block;
+ margin-bottom:4px;
+ font-weight:700;
+}
 .control output{
  float:right;
  color:var(--accent);
- font-weight:bold;
+ font-weight:800;
 }
 input[type=range]{
  width:100%;
@@ -131,211 +288,108 @@ input[type=range]{
 .presets{
  display:grid;
  grid-template-columns:repeat(6,1fr);
- gap:5px;
+ gap:6px;
+ margin:8px 0;
 }
-.preset{padding:6px 3px;min-height:34px}
-.preset small{
- display:block;
- font-size:8px;
- color:var(--muted);
-}
-.mini-group{display:flex;gap:5px;align-items:center}
-.mini-toggle{
- padding:4px 8px;
- min-height:26px;
- font-size:10px;
- border-radius:7px;
-}
-
-.engines-grid{
+.preset{min-height:34px}
+.grid-2{
  display:grid;
- grid-template-columns:1fr 1fr;
- gap:8px;
+ grid-template-columns:repeat(4,1fr);
+ gap:6px;
+ margin:8px 0;
 }
-@media(max-width:720px) and (orientation:portrait){
- .engines-grid{grid-template-columns:1fr}
+@media(max-width:600px){
+ .grid-2{grid-template-columns:repeat(2,1fr)}
 }
-
-/* SX700 PERFORMANCE DECK + COMPACT KEYBOARD */
-.sx-deck{
- display:flex;
- gap:8px;
- align-items:stretch;
-}
-.sx-left{
- width:118px;
- flex:0 0 118px;
- display:flex;
- flex-direction:column;
- justify-content:space-between;
- gap:5px;
- padding:6px;
- background:#0e1726;
- border:1px solid var(--line);
- border-radius:10px;
-}
-.sx-left-title{
- font-size:9px;
- font-weight:800;
- letter-spacing:.05em;
- color:var(--muted);
- text-align:center;
-}
-.sx-mini-grid{
- display:grid;
- grid-template-columns:1fr 1fr;
- gap:4px;
-}
-.sx-mini-grid button{
- min-height:30px;
- padding:4px;
- font-size:10px;
-}
-
-.piano-wrap{
- flex:1;
- min-width:0;
- overflow-x:auto;
- overflow-y:hidden;
- padding:2px 0 6px;
- -webkit-overflow-scrolling:touch;
-}
-.piano{
- display:flex;
- position:relative;
- width:920px;
- min-width:920px;
- height:124px;
- touch-action:pan-x;
- user-select:none;
- -webkit-user-select:none;
- -webkit-touch-callout:none;
-}
-.key{
- flex:1 0 45.71px;
- width:45.71px;
- height:118px;
- background:#edf2fa;
- border:1px solid #9daabd;
- border-radius:0 0 5px 5px;
- color:transparent;
- font-size:0;
- touch-action:none;
- user-select:none;
- -webkit-user-select:none;
- -webkit-touch-callout:none;
- -webkit-user-drag:none;
- display:block;
-}
-.key.black{
- position:absolute;
- z-index:2;
- width:27px;
- height:74px;
- background:#111c2d;
- border:1px solid #050a12;
- border-radius:0 0 4px 4px;
-}
-.key.down{background:#42d6a4}
-.key.black.down{background:#248b70}
-
-@media(orientation:landscape){
- .row{flex-wrap:nowrap}
- .row>*{min-width:0}
- .piano{
-  width:1120px;
-  min-width:1120px;
-  height:126px;
- }
- .key{
-  flex:1 0 56px;
-  width:56px;
-  height:120px;
- }
- .key.black{
-  width:32px;
-  height:76px;
- }
-}
-
-#loadInfo{
- margin-top:6px;
+.inst-btn{
+ min-height:38px;
+ align-items:flex-start;
  padding:6px 8px;
- background:#0d1727;
- border:1px solid var(--line);
+}
+.row-actions{
+ display:flex;
+ gap:8px;
+ margin-top:10px;
+}
+.row-actions>*{flex:1}
+.info-box{
+ margin-top:8px;
+ padding:7px 9px;
  border-radius:8px;
+ background:#0b1220;
+ border:1px solid var(--line);
  font-size:10px;
  color:var(--muted);
- word-break:break-word;
 }
-#loadInfo.error{color:#ff9b9b}
-#loadInfo.ready{color:var(--accent)}
+.info-box.ready{color:var(--accent)}
+.info-box.error{color:#ff9b9b}
 </style>
 </head>
 
 <body>
-<div class="app">
+<div class="arranger">
 
- <header>
-  <div class="brand">
-   PRO LIVE KEYS · SX700
-   <small>COMPACT ARRANGER DECK · PROTOTYPE 3.1 · <em>created by paulm</em></small>
-  </div>
-  <div class="status" id="status">AUDIO STANDBY</div>
- </header>
-
- <section class="panel">
-  <h2>
-   <span>SX700 KEYBOARD &amp; PANEL</span>
-   <span class="hint" id="range">Octave 4 · Transpose 0</span>
-  </h2>
-
-  <div class="row">
-   <button class="primary" id="enable">ENABLE AUDIO</button>
-   <button id="stop">STOP ALL</button>
-   <button id="octDown">OCT −</button>
-   <button id="octUp">OCT +</button>
-   <button id="transDown">TRANS −</button>
-   <button id="transUp">TRANS +</button>
-  </div>
-
-  <div class="sx-deck">
-   <div class="sx-left">
-    <div class="sx-left-title">LIVE CTRL</div>
-    <div class="sx-mini-grid">
-     <button type="button" class="blue" id="sxBendDown">BND −</button>
-     <button type="button" class="blue" id="sxBendUp">BND +</button>
-    </div>
-    <button type="button" class="mini-toggle active" id="sxVibBtn">VIBRATO ON</button>
-    <div class="sx-mini-grid">
-     <button type="button" id="sxOctDown">OCT −</button>
-     <button type="button" id="sxOctUp">OCT +</button>
-    </div>
+ <!-- TOP DIGITAL ARRANGER CONSOLE -->
+ <div class="top-console">
+  <div class="top-bar">
+   <div class="brand">
+    <span>PRO LIVE KEYS · ARRANGER</span>
+    <small>3-OCTAVE DECK · <em>created by paulm</em></small>
    </div>
+   <div class="lcd" id="lcd">OCT 4 · TR 0 · PIANO · STANDBY</div>
+  </div>
 
-   <div class="piano-wrap">
-    <div class="piano" id="piano"></div>
+  <!-- TOP ARRANGER ROW: AUDIO, STOP, QUICK VOICES & POP-OUT SETTINGS -->
+  <div class="btn-strip">
+   <button class="primary" id="enable">AUDIO<span class="sub" id="audioSub">ENABLE</span></button>
+   <button id="stop">STOP<span class="sub">ALL NOTES</span></button>
+   <button class="instrument active" data-i="piano">PIANO<span class="sub">GRAND</span></button>
+   <button class="instrument" data-i="epiano">E.PIANO<span class="sub">FM/RHODES</span></button>
+   <button class="instrument" data-i="organ">ORGAN<span class="sub">DRAWBAR</span></button>
+   <button class="instrument" data-i="sax">SAX<span class="sub">ALTO</span></button>
+   <button class="instrument" data-i="violin">VIOLIN<span class="sub">SOLO</span></button>
+   <button class="instrument hot" data-i="distortion">DISTORT<span class="sub">AMP CAB</span></button>
+   <button class="amber" data-open="vibModal">VIB SETUP<span class="sub">MODAL</span></button>
+   <button class="amber" data-open="sysModal">VOICE / AMP<span class="sub">MODAL</span></button>
+  </div>
+
+  <!-- DIRECT LIVE FUNCTION ROW: BEND DOWN/UP, VIBRATO DIRECT, OCTAVE, TRANSPOSE, BEND MODAL -->
+  <div class="direct-row">
+   <button class="blue" id="bendDown">BEND −<span class="sub">HOLD</span></button>
+   <button class="blue" id="bendUp">BEND +<span class="sub">HOLD</span></button>
+   <button class="active" id="vibToggle">VIBRATO<span class="sub" id="vibSub">ON · INST</span></button>
+   <button id="octDown">OCT −<span class="sub">DOWN</span></button>
+   <button id="octUp">OCT +<span class="sub">UP</span></button>
+   <button id="transDown">TRANS −<span class="sub">SEMI</span></button>
+   <button id="transUp">TRANS +<span class="sub">SEMI</span></button>
+   <button class="amber" data-open="bendModal">BEND SETUP<span class="sub">MODAL</span></button>
+  </div>
+ </div>
+
+ <!-- BOTTOM 3-OCTAVE KEYBOARD (36 KEYS) -->
+ <div class="keybed-shell">
+  <div class="piano" id="piano"></div>
+ </div>
+
+</div>
+
+<!-- POP-OUT MODAL FOR DETAILED SETTINGS -->
+<div class="modal-backdrop" id="modalBackdrop">
+ <div class="modal" role="dialog" aria-modal="true">
+  <div class="modal-head">
+   <h3 id="modalTitle">SETTINGS</h3>
+   <button class="close-btn" id="closeModal">CLOSE</button>
+  </div>
+
+  <!-- VIBRATO MODAL -->
+  <div class="modal-body" id="vibModal">
+   <div class="row-actions" style="margin-top:0;margin-bottom:8px">
+    <button type="button" class="active" id="vibModeToggle">ATTACK: INSTANT</button>
+    <button type="button" class="active" id="vibModalToggle">VIBRATO: ON</button>
    </div>
-  </div>
-
-  <div class="hint">
-   SX700-sized keys active. Swipe left/right across the keys or scroll down for Vibrato, Bend, Instruments &amp; System.
-  </div>
- </section>
-
- <div class="engines-grid">
-
-  <section class="panel">
-   <h2>
-    <span>VIBRATO ENGINE</span>
-    <div class="mini-group">
-     <button type="button" class="mini-toggle active" id="vibModeToggle">ATK: INSTANT</button>
-     <button type="button" class="mini-toggle active" id="vibToggle">VIB: ON</button>
-    </div>
-   </h2>
 
    <div class="control">
-    <label>Attack <output id="vAttackVal">20 ms</output></label>
+    <label>Attack (when ENV mode) <output id="vAttackVal">20 ms</output></label>
     <input id="vAttack" type="range" min="0" max="3000" value="20">
    </div>
 
@@ -355,91 +409,68 @@ input[type=range]{
    </div>
 
    <div class="presets" id="vPresets"></div>
-
-   <div class="row">
+   <div class="row-actions">
     <button id="saveV">SAVE V PRESET</button>
-    <button id="resetV">RESET</button>
+    <button id="resetV">RESET V</button>
    </div>
-  </section>
+  </div>
 
-  <section class="panel">
-   <h2>PITCH BEND ENGINE</h2>
-
+  <!-- BEND MODAL -->
+  <div class="modal-body" id="bendModal">
    <div class="control">
-    <label>Attack <output id="bAttackVal">120 ms</output></label>
+    <label>Bend Attack <output id="bAttackVal">120 ms</output></label>
     <input id="bAttack" type="range" min="0" max="1500" value="120">
    </div>
 
    <div class="control">
-    <label>Release <output id="bReleaseVal">220 ms</output></label>
+    <label>Bend Release <output id="bReleaseVal">220 ms</output></label>
     <input id="bRelease" type="range" min="0" max="1500" value="220">
    </div>
 
    <div class="control">
-    <label>Length / Range <output id="bLengthVal">2 semitones</output></label>
+    <label>Bend Range <output id="bLengthVal">2 semitones</output></label>
     <input id="bLength" type="range" min="1" max="12" value="2">
    </div>
 
-   <div class="row">
-    <button class="blue" id="bendDown">HOLD BEND DOWN</button>
-    <button class="blue" id="bendUp">HOLD BEND UP</button>
-   </div>
-
    <div class="presets" id="bPresets"></div>
-
-   <div class="row">
+   <div class="row-actions">
     <button id="saveB">SAVE B PRESET</button>
-    <button id="resetB">RESET</button>
+    <button id="resetB">RESET B</button>
    </div>
-  </section>
+  </div>
+
+  <!-- VOICE, AMP DRIVE & SYSTEM MODAL -->
+  <div class="modal-body" id="sysModal">
+   <div class="row-actions" style="margin-top:0;margin-bottom:8px">
+    <button type="button" class="hot active" id="ampToggle">AMP DRIVE: AUTO</button>
+    <button type="button" class="primary" id="testTone">PLAY TEST TONE</button>
+   </div>
+
+   <div class="grid-2" id="allInstruments">
+    <button class="inst-btn active" data-i="piano">Grand Piano</button>
+    <button class="inst-btn" data-i="epiano">Electric Piano</button>
+    <button class="inst-btn" data-i="organ">Organ</button>
+    <button class="inst-btn" data-i="sax">Saxophone</button>
+    <button class="inst-btn" data-i="violin">Violin</button>
+    <button class="inst-btn" data-i="strings">Strings</button>
+    <button class="inst-btn" data-i="overdrive">Overdrive Guitar</button>
+    <button class="inst-btn" data-i="distortion">Distortion Guitar</button>
+   </div>
+
+   <div class="control">
+    <label>Distortion Gain / Drive <output id="driveVal">75%</output></label>
+    <input id="drive" type="range" min="0" max="100" value="75">
+   </div>
+
+   <div class="control">
+    <label>Master Volume (Boosted) <output id="volumeVal">85%</output></label>
+    <input id="volume" type="range" min="0" max="100" value="85">
+   </div>
+
+   <div class="info-box" id="loadInfo">Press AUDIO ENABLE to initialize Web Audio.</div>
+  </div>
 
  </div>
-
- <section class="panel">
-  <h2>
-   <span>INSTRUMENT SELECT</span>
-   <button type="button" class="mini-toggle hot" id="ampToggle">AMP DRIVE: AUTO</button>
-  </h2>
-  <div class="sub">Overdrive &amp; Distortion automatically route through the Tube Clipping + 4x12 Cab filter.</div>
-
-  <div class="grid" id="instruments">
-   <button class="instrument active" data-i="piano">Grand Piano</button>
-   <button class="instrument" data-i="epiano">Electric Piano</button>
-   <button class="instrument" data-i="organ">Organ</button>
-   <button class="instrument" data-i="sax">Saxophone</button>
-   <button class="instrument" data-i="violin">Violin</button>
-   <button class="instrument" data-i="strings">Strings</button>
-   <button class="instrument" data-i="overdrive">Overdrive Guitar</button>
-   <button class="instrument" data-i="distortion">Distortion Guitar</button>
-  </div>
-
-  <div id="loadInfo">Press ENABLE AUDIO first to initialize Web Audio.</div>
- </section>
-
- <section class="panel">
-  <h2>SYSTEM &amp; AMP DRIVE</h2>
-
-  <div class="control">
-   <label>Distortion Gain / Drive <output id="driveVal">75%</output></label>
-   <input id="drive" type="range" min="0" max="100" value="75">
-  </div>
-
-  <div class="control">
-   <label>Master Volume (Boosted) <output id="volumeVal">85%</output></label>
-   <input id="volume" type="range" min="0" max="100" value="85">
-  </div>
-
-  <button id="testTone" class="primary" style="width:100%">
-   PLAY TEST TONE
-  </button>
-
-  <p class="hint">Settings are saved locally on this device.</p>
- </section>
-
- <footer class="hint" style="text-align:center;padding:10px">
-  PRO LIVE KEYS · SX700 Prototype 3.1 · <em>created by paulm</em>
- </footer>
-
 </div>
 
 <script>
@@ -472,18 +503,8 @@ let soundfontCache={};
 let loadingInstrument=null;
 let loadToken=0;
 
-const vDefaults={
- vAttack:20,
- vRelease:300,
- vIntensity:35,
- vSpeed:5
-};
-
-const bDefaults={
- bAttack:120,
- bRelease:220,
- bLength:2
-};
+const vDefaults={vAttack:20,vRelease:300,vIntensity:35,vSpeed:5};
+const bDefaults={bAttack:120,bRelease:220,bLength:2};
 
 const patches={
  piano:"acoustic_grand_piano",
@@ -508,37 +529,26 @@ const names={
 };
 
 function readStore(key,defaults){
- try{
-  return JSON.parse(localStorage.getItem(key))||defaults;
- }catch(e){
-  return defaults;
- }
+ try{return JSON.parse(localStorage.getItem(key))||defaults;}
+ catch(e){return defaults;}
 }
 
-let vPresets=readStore(
- "pro_v_presets",
- readStore("bfbc_v_presets",Array.from({length:6},()=>({...vDefaults})))
-);
-
-let bPresets=readStore(
- "pro_b_presets",
- readStore("bfbc_b_presets",Array.from({length:6},()=>({...bDefaults})))
-);
+let vPresets=readStore("pro_v_presets",readStore("bfbc_v_presets",Array.from({length:6},()=>({...vDefaults}))));
+let bPresets=readStore("pro_b_presets",readStore("bfbc_b_presets",Array.from({length:6},()=>({...bDefaults}))));
 
 function store(key,value){
- try{
-  localStorage.setItem(key,JSON.stringify(value));
- }catch(e){}
+ try{localStorage.setItem(key,JSON.stringify(value));}catch(e){}
 }
 
-function setStatus(message){
- $("status").textContent=message;
+function updateLCD(){
+ const st=ctx?ctx.state.toUpperCase():"STANDBY";
+ $("lcd").textContent=`OCT ${octave} · TR ${transpose>=0?"+"+transpose:transpose} · ${names[instrument].toUpperCase()} · ${st}`;
 }
 
-function setLoadInfo(message,type=""){
+function setLoadInfo(msg,type=""){
  const el=$("loadInfo");
- el.textContent=message;
- el.className=type;
+ el.textContent=msg;
+ el.className="info-box "+type;
 }
 
 function computeMasterGain(sliderVal){
@@ -552,7 +562,6 @@ function makeDistortionCurve(drivePct,isHighGain){
  const samples=44100;
  const curve=new Float32Array(samples);
  const deg=Math.PI/180;
-
  for(let i=0;i<samples;i++){
   const x=(i*2)/samples-1;
   const asym=x>=0?x:x*0.85;
@@ -563,7 +572,6 @@ function makeDistortionCurve(drivePct,isHighGain){
 
 function updateAmpRouting(){
  if(!ctx||!dryGain||!wetGain)return;
-
  const isGuitarDrive=(instrument==="distortion"||instrument==="overdrive");
  const active=(ampMode==="on")||(ampMode==="auto"&&isGuitarDrive);
  const isHighGain=(instrument==="distortion"||ampMode==="on");
@@ -586,7 +594,6 @@ $("ampToggle").onclick=()=>{
  if(ampMode==="auto")ampMode="on";
  else if(ampMode==="on")ampMode="off";
  else ampMode="auto";
-
  $("ampToggle").textContent="AMP DRIVE: "+ampMode.toUpperCase();
  $("ampToggle").classList.toggle("active",ampMode!=="off");
  updateAmpRouting();
@@ -594,16 +601,12 @@ $("ampToggle").onclick=()=>{
 
 async function enableAudio(){
  const AC=window.AudioContext||window.webkitAudioContext;
-
  if(!AC){
   setLoadInfo("Web Audio API not supported in this browser.","error");
-  setStatus("NO WEB AUDIO");
   return false;
  }
-
  if(!ctx){
   ctx=new AC();
-
   instrumentBus=ctx.createGain();
   instrumentBus.gain.value=1.0;
 
@@ -653,17 +656,11 @@ async function enableAudio(){
   updateAmpRouting();
   startModLoop();
  }
-
  if(ctx.state==="suspended"){
-  try{
-   await ctx.resume();
-  }catch(e){
-   setLoadInfo("AudioContext resume failed: "+e.message,"error");
-  }
+  try{await ctx.resume();}catch(e){}
  }
-
- $("enable").textContent="AUDIO ENABLED ("+ctx.state+")";
- setStatus("STATE: "+ctx.state.toUpperCase());
+ $("audioSub").textContent=ctx.state.toUpperCase();
+ updateLCD();
  return true;
 }
 
@@ -683,17 +680,10 @@ controls.forEach(([id,format])=>{
  $(id).addEventListener("input",()=>{
   const value=$(id).value;
   $(id+"Val").textContent=format(value);
-
   if(id==="volume"&&master&&ctx){
-   master.gain.setTargetAtTime(
-    computeMasterGain(value),
-    ctx.currentTime,
-    .02
-   );
+   master.gain.setTargetAtTime(computeMasterGain(value),ctx.currentTime,.02);
   }
-  if(id==="drive"){
-   updateAmpRouting();
-  }
+  if(id==="drive")updateAmpRouting();
  });
 });
 
@@ -702,9 +692,7 @@ function setValues(obj){
   if(!$(id))return;
   $(id).value=value;
   const item=controls.find(c=>c[0]===id);
-  if(item){
-   $(id+"Val").textContent=item[1](value);
-  }
+  if(item)$(id+"Val").textContent=item[1](value);
  });
 }
 
@@ -745,7 +733,6 @@ function createSynthVoice(midiNote){
  osc2Gain.connect(mixGain);
  subOsc.connect(subGain);
  subGain.connect(mixGain);
-
  mixGain.connect(instrumentBus);
 
  osc1.start(now);
@@ -753,21 +740,14 @@ function createSynthVoice(midiNote){
  subOsc.start(now);
 
  return {
-  isSynth:true,
-  osc1,
-  osc2,
-  subOsc,
-  gain:mixGain,
-  baseFreq,
+  isSynth:true,osc1,osc2,subOsc,gain:mixGain,baseFreq,
   stop(when){
    try{
     const t=when||ctx.currentTime;
     mixGain.gain.cancelScheduledValues(t);
     mixGain.gain.setValueAtTime(Math.max(.0001,mixGain.gain.value),t);
     mixGain.gain.exponentialRampToValueAtTime(.0001,t+.09);
-    osc1.stop(t+.1);
-    osc2.stop(t+.1);
-    subOsc.stop(t+.1);
+    osc1.stop(t+.1);osc2.stop(t+.1);subOsc.stop(t+.1);
    }catch(e){}
   }
  };
@@ -778,56 +758,39 @@ function getTargetSource(node){
  if(node.isSynth)return node;
  if(node.detune)return node;
  if(node.source&&node.source.detune)return node.source;
- if(node.audioBufferSourceNode&&node.audioBufferSourceNode.detune){
-  return node.audioBufferSourceNode;
- }
+ if(node.audioBufferSourceNode&&node.audioBufferSourceNode.detune)return node.audioBufferSourceNode;
  return null;
 }
 
 function computeVibratoEnv(voice,nowMs){
  if(!vibEnabled)return 0;
-
  const intensityPct=Number($("vIntensity").value);
  if(intensityPct<=0)return 0;
-
  const attackMs=Number($("vAttack").value);
  const releaseMs=Math.max(1,Number($("vRelease").value));
-
  let env=0;
-
  if(voice.releasedAt===null){
-  if(vibInstant || attackMs<=0){
-   env=1;
-  }else{
-   env=Math.min(1,(nowMs-voice.startedAt)/attackMs);
-  }
+  env=(vibInstant||attackMs<=0)?1:Math.min(1,(nowMs-voice.startedAt)/attackMs);
   voice.lastVibEnv=env;
  }else{
   const startEnv=voice.lastVibEnv??1;
-  const elapsed=nowMs-voice.releasedAt;
-  const t=Math.min(1,elapsed/releaseMs);
+  const t=Math.min(1,(nowMs-voice.releasedAt)/releaseMs);
   env=startEnv*(1-t);
  }
-
  return env*(intensityPct/100)*45;
 }
 
 function startModLoop(){
  if(modRafId!==null)return;
-
  const tick=(nowMs)=>{
   if(ctx&&voices.size>0){
    const speedHz=Number($("vSpeed").value);
    const wave=Math.sin((2*Math.PI*speedHz*nowMs)/1000);
    const bendCents=bendAmount*100;
-
    voices.forEach((voice)=>{
     const src=getTargetSource(voice.node);
     if(!src)return;
-
-    const totalCents=
-     bendCents+(computeVibratoEnv(voice,nowMs)*wave);
-
+    const totalCents=bendCents+(computeVibratoEnv(voice,nowMs)*wave);
     try{
      if(src.isSynth&&src.osc1){
       const ratio=Math.pow(2,totalCents/1200);
@@ -840,399 +803,238 @@ function startModLoop(){
     }catch(e){}
    });
   }
-
   modRafId=requestAnimationFrame(tick);
  };
-
  modRafId=requestAnimationFrame(tick);
 }
 
-function syncVibButtons(){
- $("vibToggle").textContent=vibEnabled?"VIB: ON":"VIB: OFF";
+function syncVibUI(){
  $("vibToggle").classList.toggle("active",vibEnabled);
- $("sxVibBtn").textContent=vibEnabled?"VIBRATO ON":"VIBRATO OFF";
- $("sxVibBtn").classList.toggle("active",vibEnabled);
+ $("vibModalToggle").classList.toggle("active",vibEnabled);
+ $("vibModalToggle").textContent=vibEnabled?"VIBRATO: ON":"VIBRATO: OFF";
+ $("vibSub").textContent=(vibEnabled?"ON":"OFF")+" · "+(vibInstant?"INST":"ENV");
+ $("vibModeToggle").textContent=vibInstant?"ATTACK: INSTANT":"ATTACK: ENV";
+ $("vibModeToggle").classList.toggle("active",vibInstant);
 }
 
-$("vibModeToggle").onclick=()=>{
- vibInstant=!vibInstant;
- $("vibModeToggle").textContent=vibInstant?"ATK: INSTANT":"ATK: ENV";
- $("vibModeToggle").classList.toggle("active",vibInstant);
-};
-
-$("vibToggle").onclick=()=>{
- vibEnabled=!vibEnabled;
- syncVibButtons();
-};
-
-$("sxVibBtn").onclick=()=>{
- vibEnabled=!vibEnabled;
- syncVibButtons();
-};
+$("vibToggle").onclick=()=>{vibEnabled=!vibEnabled;syncVibUI();};
+$("vibModalToggle").onclick=()=>{vibEnabled=!vibEnabled;syncVibUI();};
+$("vibModeToggle").onclick=()=>{vibInstant=!vibInstant;syncVibUI();};
 
 async function loadInstrument(key){
  const ok=await enableAudio();
  if(!ok)return null;
-
  updateAmpRouting();
 
  if(soundfontCache[key]){
-  setLoadInfo(names[key]+" ready"+((key==="distortion"||key==="overdrive")?" (Amp Drive Active).":"."),"ready");
+  setLoadInfo(names[key]+" ready.","ready");
   return soundfontCache[key];
  }
-
  if(typeof Soundfont==="undefined"){
-  setLoadInfo(
-   "SoundFont CDN offline. Using built-in Tube Amp Synth (bend, vibrato & distortion active).",
-   "error"
-  );
-  setStatus("AMP SYNTH MODE");
+  setLoadInfo("Using built-in Tube Amp Synth fallback.","error");
   return null;
  }
-
  if(loadingInstrument===key)return null;
-
  loadingInstrument=key;
  const token=++loadToken;
-
- setStatus("LOADING SF");
- setLoadInfo("Loading "+names[key]+" from SoundFont CDN...");
+ setLoadInfo("Loading "+names[key]+"...");
 
  try{
-  const player=await Soundfont.instrument(
-   ctx,
-   patches[key],
-   {
-    soundfont:"FluidR3_GM",
-    destination:instrumentBus,
-    format:"mp3"
-   }
-  );
-
+  const player=await Soundfont.instrument(ctx,patches[key],{
+   soundfont:"FluidR3_GM",destination:instrumentBus,format:"mp3"
+  });
   soundfontCache[key]=player;
-
-  if(token===loadToken){
-   setLoadInfo(names[key]+" loaded"+((key==="distortion"||key==="overdrive")?" + Tube Amp Drive ON.":"."),"ready");
-   setStatus("STATE: "+ctx.state.toUpperCase());
-  }
-
+  if(token===loadToken)setLoadInfo(names[key]+" loaded.","ready");
   return player;
-
  }catch(error){
-  if(token===loadToken){
-   setLoadInfo(
-    "Using built-in Tube Amp Synth ("+
-    (error&&error.message?error.message:error)+
-    ").",
-    "error"
-   );
-   setStatus("AMP SYNTH MODE");
-  }
+  if(token===loadToken)setLoadInfo("Using built-in Tube Amp Synth.","error");
   return null;
-
  }finally{
-  if(loadingInstrument===key){
-   loadingInstrument=null;
-  }
+  if(loadingInstrument===key)loadingInstrument=null;
  }
 }
 
 function registerVoice(id,node){
- voices.set(id,{
-  node,
-  startedAt:performance.now(),
-  releasedAt:null,
-  lastVibEnv:vibInstant?1:0
- });
+ voices.set(id,{node,startedAt:performance.now(),releasedAt:null,lastVibEnv:vibInstant?1:0});
 }
 
 function releaseVoice(id,fadeSeconds=.08){
  const voice=voices.get(id);
  if(!voice)return;
-
  voice.releasedAt=performance.now();
-
  setTimeout(()=>{
-  const current=voices.get(id);
-  if(current!==voice)return;
-
+  if(voices.get(id)!==voice)return;
   voices.delete(id);
-
-  try{
-   if(voice.node&&typeof voice.node.stop==="function"){
-    voice.node.stop(ctx?ctx.currentTime+.01:0);
-   }
-  }catch(e){}
+  try{if(voice.node&&typeof voice.node.stop==="function")voice.node.stop(ctx?ctx.currentTime+.01:0);}catch(e){}
  },Math.max(20,fadeSeconds*1000));
 }
 
 async function noteOn(note){
  if(voices.has(note))return;
-
  const key=instrument;
  const finalNote=note+transpose;
-
  const player=await loadInstrument(key);
-
  if(instrument!==key)return;
-
- if(!document.querySelector(
-  '.key[data-note="'+note+'"].down'
- ))return;
-
+ if(!document.querySelector('.key[data-note="'+note+'"].down'))return;
  if(voices.has(note))return;
 
- let node=null;
-
- if(player){
-  const attack=Math.max(.005,Number($("vAttack").value)/1000);
-  const release=Math.max(.08,Number($("vRelease").value)/1000);
-
-  node=player.play(finalNote,ctx.currentTime,{
-   gain:1.45,
-   attack,
-   release,
-   sustain:1
-  });
-
- }else{
-  node=createSynthVoice(finalNote);
- }
+ const attack=Math.max(.005,Number($("vAttack").value)/1000);
+ const release=Math.max(.08,Number($("vRelease").value)/1000);
+ const node=player
+  ?player.play(finalNote,ctx.currentTime,{gain:1.45,attack,release,sustain:1})
+  :createSynthVoice(finalNote);
 
  registerVoice(note,node);
 }
 
 function noteOff(note){
  if(!voices.has(note))return;
-
- const releaseSec=Math.max(.08,Number($("vRelease").value)/1000);
- releaseVoice(note,releaseSec);
+ releaseVoice(note,Math.max(.08,Number($("vRelease").value)/1000));
 }
 
 function stopAll(){
  voices.forEach((voice)=>{
-  try{
-   if(voice.node&&typeof voice.node.stop==="function"){
-    voice.node.stop(ctx?ctx.currentTime+.01:0);
-   }
-  }catch(e){}
+  try{if(voice.node&&typeof voice.node.stop==="function")voice.node.stop(ctx?ctx.currentTime+.01:0);}catch(e){}
  });
-
  voices.clear();
-
  bendAmount=0;
  clearInterval(bendTimer);
  bendTimer=null;
-
- document.querySelectorAll(".key.down").forEach(key=>{
-  key.classList.remove("down");
- });
+ document.querySelectorAll(".key.down").forEach(k=>k.classList.remove("down"));
 }
+
+async function selectInstrument(key){
+ stopAll();
+ instrument=key;
+ document.querySelectorAll("[data-i]").forEach(btn=>{
+  btn.classList.toggle("active",btn.dataset.i===key);
+ });
+ updateAmpRouting();
+ updateLCD();
+ if(ctx)await loadInstrument(key);
+}
+
+document.querySelectorAll("[data-i]").forEach(btn=>{
+ btn.onclick=()=>selectInstrument(btn.dataset.i);
+});
 
 $("enable").onclick=async()=>{
  const ok=await enableAudio();
- if(!ok)return;
-
- await loadInstrument(instrument);
+ if(ok)await loadInstrument(instrument);
 };
-
 $("stop").onclick=stopAll;
 
 $("testTone").onclick=async()=>{
  const ok=await enableAudio();
  if(!ok)return;
-
  const player=await loadInstrument(instrument);
-
  const testId="test_tone";
  const note=60+(octave-4)*12+transpose;
-
  const node=player
-  ?player.play(note,ctx.currentTime,{
-    gain:1.6,
-    attack:.01,
-    release:.35,
-    sustain:1
-   })
+  ?player.play(note,ctx.currentTime,{gain:1.6,attack:.01,release:.35,sustain:1})
   :createSynthVoice(note);
-
  registerVoice(testId,node);
-
  setTimeout(()=>releaseVoice(testId,.35),1100);
 };
 
-document.querySelectorAll(".instrument").forEach(btn=>{
- btn.onclick=async()=>{
-  stopAll();
-
-  instrument=btn.dataset.i;
-
-  document.querySelectorAll(".instrument").forEach(b=>{
-   b.classList.toggle("active",b===btn);
-  });
-
-  updateAmpRouting();
-
-  if(ctx){
-   await loadInstrument(instrument);
-  }else{
-   setLoadInfo("Press ENABLE AUDIO to load "+names[instrument]+".");
-  }
- };
-});
-
+/* 3-OCTAVE KEYBOARD (36 SEMITONES: 0..35) */
 function keyboard(){
  const piano=$("piano");
  piano.innerHTML="";
 
- const whites=[
-  0,2,4,5,7,9,11,
-  12,14,16,17,19,21,23
- ];
+ const totalWhite=21; // 7 white keys per octave * 3 octaves
+ const isBlackSemi=s=>[1,3,6,8,10].includes(((s%12)+12)%12);
+ const whiteIndexBefore=s=>{
+  let count=0;
+  for(let k=0;k<s;k++){
+   if(!isBlackSemi(k))count++;
+  }
+  return count;
+ };
 
- const black=[
-  1,3,null,6,8,10,null,
-  13,15,null,18,20,22
- ];
+ const baseMidi=60+(octave-4)*12;
 
- const isLand=window.matchMedia("(orientation: landscape)").matches;
-
- whites.forEach((semi)=>{
+ for(let s=0;s<36;s++){
+  if(isBlackSemi(s))continue;
   const key=document.createElement("div");
-
   key.className="key";
-  key.dataset.note=60+(octave-4)*12+semi;
+  key.dataset.note=baseMidi+s;
   key.setAttribute("aria-label","Piano key");
-
   piano.appendChild(key);
   wire(key);
+ }
+
+ requestAnimationFrame(()=>{
+  const w=piano.clientWidth;
+  if(!w)return;
+  const whiteW=w/totalWhite;
+  const blackW=Math.max(14,whiteW*0.62);
+
+  for(let s=0;s<36;s++){
+   if(!isBlackSemi(s))continue;
+   const key=document.createElement("div");
+   key.className="key black";
+   key.dataset.note=baseMidi+s;
+   key.setAttribute("aria-label","Piano key");
+   const boundaryX=whiteIndexBefore(s)*whiteW;
+   key.style.width=blackW+"px";
+   key.style.left=(boundaryX-(blackW/2))+"px";
+   piano.appendChild(key);
+   wire(key);
+  }
  });
 
- black.forEach((semi,i)=>{
-  if(semi===null)return;
-
-  const key=document.createElement("div");
-
-  key.className="key black";
-  key.dataset.note=60+(octave-4)*12+semi;
-  key.setAttribute("aria-label","Piano key");
-
-  key.style.left=
-   `calc(${(i+1)*100/14}% - ${isLand?"16px":"13.5px"})`;
-
-  piano.appendChild(key);
-  wire(key);
- });
-
- $("range").textContent=
-  `Octave ${octave} · Transpose ${transpose}`;
+ updateLCD();
 }
 
-window.addEventListener("orientationchange",()=>setTimeout(keyboard,120));
+window.addEventListener("resize",()=>setTimeout(keyboard,80));
 
 function wire(key){
  let activePointer=null;
-
  const start=e=>{
   e.preventDefault();
-
   if(activePointer!==null)return;
-
   activePointer=e.pointerId;
   key.classList.add("down");
-
-  try{
-   key.setPointerCapture(e.pointerId);
-  }catch(err){}
-
+  try{key.setPointerCapture(e.pointerId);}catch(err){}
   noteOn(Number(key.dataset.note));
  };
-
  const end=e=>{
   if(activePointer===null)return;
-
   if(e.pointerId!==undefined&&e.pointerId!==activePointer)return;
-
   e.preventDefault();
-
   activePointer=null;
   key.classList.remove("down");
-
   noteOff(Number(key.dataset.note));
  };
-
  key.addEventListener("pointerdown",start);
  key.addEventListener("pointerup",end);
  key.addEventListener("pointercancel",end);
  key.addEventListener("lostpointercapture",end);
-
  key.addEventListener("contextmenu",e=>e.preventDefault());
  key.addEventListener("selectstart",e=>e.preventDefault());
  key.addEventListener("dragstart",e=>e.preventDefault());
 }
 
-$("piano").addEventListener("contextmenu",e=>e.preventDefault());
-$("piano").addEventListener("selectstart",e=>e.preventDefault());
-
-function stepOctave(delta){
- stopAll();
- octave=Math.max(1,Math.min(7,octave+delta));
- keyboard();
-}
-
-$("octDown").onclick=()=>stepOctave(-1);
-$("octUp").onclick=()=>stepOctave(1);
-$("sxOctDown").onclick=()=>stepOctave(-1);
-$("sxOctUp").onclick=()=>stepOctave(1);
-
-$("transDown").onclick=()=>{
- transpose=Math.max(-12,transpose-1);
- $("range").textContent=`Octave ${octave} · Transpose ${transpose}`;
-};
-
-$("transUp").onclick=()=>{
- transpose=Math.min(12,transpose+1);
- $("range").textContent=`Octave ${octave} · Transpose ${transpose}`;
-};
+$("octDown").onclick=()=>{stopAll();octave=Math.max(1,octave-1);keyboard();};
+$("octUp").onclick=()=>{stopAll();octave=Math.min(7,octave+1);keyboard();};
+$("transDown").onclick=()=>{transpose=Math.max(-12,transpose-1);updateLCD();};
+$("transUp").onclick=()=>{transpose=Math.min(12,transpose+1);updateLCD();};
 
 function drawPresets(type){
  const list=type==="v"?vPresets:bPresets;
-
- const parent=$(
-  type==="v"?"vPresets":"bPresets"
- );
-
+ const parent=$(type==="v"?"vPresets":"bPresets");
  const selected=type==="v"?vIndex:bIndex;
-
  parent.innerHTML="";
-
  list.forEach((preset,i)=>{
   const btn=document.createElement("button");
-
-  btn.className=
-   "preset"+(i===selected?" active":"");
-
-  const label=document.createElement("span");
-  label.textContent=(type==="v"?"V":"B")+(i+1);
-
-  const small=document.createElement("small");
-  small.textContent="LOAD";
-
-  btn.appendChild(label);
-  btn.appendChild(small);
-
+  btn.className="preset"+(i===selected?" active":"");
+  btn.textContent=(type==="v"?"V":"B")+(i+1);
   btn.onclick=()=>{
-   if(type==="v"){
-    vIndex=i;
-    setValues(preset);
-   }else{
-    bIndex=i;
-    setValues(preset);
-   }
-
+   if(type==="v"){vIndex=i;setValues(preset);}
+   else{bIndex=i;setValues(preset);}
    drawPresets(type);
   };
-
   parent.appendChild(btn);
  });
 }
@@ -1244,30 +1046,24 @@ $("saveV").onclick=()=>{
   vIntensity:+$("vIntensity").value,
   vSpeed:+$("vSpeed").value
  };
-
  store("pro_v_presets",vPresets);
  drawPresets("v");
 };
-
 $("saveB").onclick=()=>{
  bPresets[bIndex]={
   bAttack:+$("bAttack").value,
   bRelease:+$("bRelease").value,
   bLength:+$("bLength").value
  };
-
  store("pro_b_presets",bPresets);
  drawPresets("b");
 };
-
 $("resetV").onclick=()=>setValues(vDefaults);
 $("resetB").onclick=()=>setValues(bDefaults);
 
 function bend(direction,pressed){
  enableAudio();
-
  clearInterval(bendTimer);
-
  const range=Number($("bLength").value);
  const attack=Number($("bAttack").value);
  const release=Number($("bRelease").value);
@@ -1276,29 +1072,16 @@ function bend(direction,pressed){
   const start=performance.now();
   const startBend=bendAmount;
   const targetBend=direction*range;
-
   bendTimer=setInterval(()=>{
-   const t=Math.min(
-    1,
-    (performance.now()-start)/Math.max(1,attack)
-   );
-
-   bendAmount=
-    startBend+(targetBend-startBend)*t;
+   const t=Math.min(1,(performance.now()-start)/Math.max(1,attack));
+   bendAmount=startBend+(targetBend-startBend)*t;
   },16);
-
  }else{
   const initial=bendAmount;
   const start=performance.now();
-
   bendTimer=setInterval(()=>{
-   const t=Math.min(
-    1,
-    (performance.now()-start)/Math.max(1,release)
-   );
-
+   const t=Math.min(1,(performance.now()-start)/Math.max(1,release));
    bendAmount=initial*(1-t);
-
    if(t>=1){
     bendAmount=0;
     clearInterval(bendTimer);
@@ -1308,44 +1091,54 @@ function bend(direction,pressed){
  }
 }
 
-[
- ["bendUp",1],
- ["bendDown",-1],
- ["sxBendUp",1],
- ["sxBendDown",-1]
-].forEach(([id,dir])=>{
+[["bendUp",1],["bendDown",-1]].forEach(([id,dir])=>{
  const btn=$(id);
  let held=false;
-
  btn.addEventListener("pointerdown",e=>{
   e.preventDefault();
-
   if(held)return;
-
   held=true;
-
-  try{
-   btn.setPointerCapture(e.pointerId);
-  }catch(err){}
-
+  btn.classList.add("held");
+  try{btn.setPointerCapture(e.pointerId);}catch(err){}
   bend(dir,true);
  });
-
  const end=e=>{
   if(!held)return;
-
+  if(e.pointerId!==undefined&&e.pointerId!==undefined&&false)return;
   held=false;
+  btn.classList.remove("held");
   bend(dir,false);
  };
-
  btn.addEventListener("pointerup",end);
  btn.addEventListener("pointercancel",end);
  btn.addEventListener("lostpointercapture",end);
 });
 
-setValues({...vDefaults,...bDefaults,drive:75,volume:85});
-$("ampToggle").classList.add("active");
+/* POP-OUT MODAL CONTROLS */
+const modalTitles={
+ vibModal:"VIBRATO ENGINE SETTINGS",
+ bendModal:"PITCH BEND ENGINE SETTINGS",
+ sysModal:"VOICE, AMP DRIVE & SYSTEM SETTINGS"
+};
 
+document.querySelectorAll("[data-open]").forEach(btn=>{
+ btn.onclick=()=>{
+  const targetId=btn.dataset.open;
+  document.querySelectorAll(".modal-body").forEach(m=>{
+   m.classList.toggle("active",m.id===targetId);
+  });
+  $("modalTitle").textContent=modalTitles[targetId]||"SETTINGS";
+  $("modalBackdrop").classList.add("open");
+ };
+});
+
+$("closeModal").onclick=()=>$("modalBackdrop").classList.remove("open");
+$("modalBackdrop").addEventListener("click",e=>{
+ if(e.target===$("modalBackdrop"))$("modalBackdrop").classList.remove("open");
+});
+
+setValues({...vDefaults,...bDefaults,drive:75,volume:85});
+syncVibUI();
 drawPresets("v");
 drawPresets("b");
 keyboard();
